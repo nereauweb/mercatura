@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.components.breadcrumb @version 1 --}}
+{{-- @mercatura-view frontend.components.breadcrumb @version 2 --}}
 {{-- Breadcrumb trail plus its BreadcrumbList JSON-LD. $items: list of ['name' => …, 'url' => …], last one is the current page. --}}
 @props(['items'])
 <nav aria-label="{{ __('frontend.catalog.breadcrumb') }}" {{ $attributes->merge(['class' => 'text-sm text-text-muted']) }}>
@@ -15,8 +15,12 @@
         @endforeach
     </ol>
 </nav>
-<script type="application/ld+json">{!! json_encode([
-    '@context' => 'https://schema.org',
-    '@type' => 'BreadcrumbList',
-    'itemListElement' => collect($items)->map(fn ($item, $index) => ['@type' => 'ListItem', 'position' => $index + 1, 'name' => $item['name'], 'item' => $item['url']])->values()->all(),
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@php
+    // Built in PHP, not inline in the echo: Blade would compile a literal "@context" as the @context directive.
+    $breadcrumbJsonLd = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => collect($items)->map(fn ($item, $index) => ['@type' => 'ListItem', 'position' => $index + 1, 'name' => $item['name'], 'item' => $item['url']])->values()->all(),
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($breadcrumbJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>

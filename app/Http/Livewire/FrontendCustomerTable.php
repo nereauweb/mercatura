@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Livewire;
 
+use App\Support\PaginationPath;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
@@ -67,7 +68,7 @@ abstract class FrontendCustomerTable extends Component
     {
         $sortBy = array_key_exists($this->sortBy, $this->columns()) ? $this->sortBy : 'created_at';
         $direction = $this->sortDirection === 'asc' ? 'asc' : 'desc';
-        $rows = $this->query()->orderBy($sortBy, $direction)->paginate(20);
+        $rows = $this->query()->orderBy($sortBy, $direction)->paginate(20)->withPath(PaginationPath::current());
 
         return view($this->view(), [
             'rows' => $rows,

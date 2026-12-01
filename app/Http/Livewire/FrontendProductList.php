@@ -7,6 +7,7 @@ namespace App\Http\Livewire;
 use App\Models\Category;
 use App\Models\Product;
 use App\Support\CatalogFilterOptions;
+use App\Support\PaginationPath;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
@@ -373,7 +374,8 @@ final class FrontendProductList extends Component
             // The "a partire da" price of the card, bounds included.
             ->when($this->hasPriceFilter(), fn ($q) => $q->whereBetween('variants_min_price', [(float) $this->min_price, (float) $this->max_price]))
             ->orderBy($this->orderByColumn())
-            ->paginate($this->limit ?: self::DEFAULT_LIMIT);
+            ->paginate($this->limit ?: self::DEFAULT_LIMIT)
+            ->withPath(PaginationPath::current());
     }
 
     private function syncArraysFromUrl(): void

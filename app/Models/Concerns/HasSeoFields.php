@@ -12,6 +12,57 @@ namespace App\Models\Concerns;
  */
 trait HasSeoFields
 {
+    /** Generated meta descriptions stop at the last whole word within this length; stored ones are emitted as written. */
+    public const SEO_DESCRIPTION_LENGTH = 160;
+
+    /**
+     * Page <title> text: the stored seo_title, or the fallback (usually the name).
+     * Never truncated: an ellipsis in a title is worse than letting the search engine cut it.
+     */
+    public function resolvedSeoTitle(string $fallback): string
+    {
+        $stored = self::plainText((string) ($this->seo_title ?? ''));
+
+        return $stored !== '' ? $stored : self::plainText($fallback);
+    }
+
+    /**
+     * Meta description: the stored seo_description as written; otherwise $text
+     * (usually the model description) as plain text cut at a word boundary,
+     * without an ellipsis; otherwise $fallback.
+     */
+    public function resolvedSeoDescription(?string $text, string $fallback = ''): string
+    {
+        $stored = self::plainText((string) ($this->seo_description ?? ''));
+        if ($stored !== '') {
+            return $stored;
+        }
+
+        $generated = self::cutAtWord(self::plainText((string) $text), self::SEO_DESCRIPTION_LENGTH);
+
+        return $generated !== '' ? $generated : self::plainText($fallback);
+    }
+
+    private static function plainText(string $html): string
+    {
+        // Tags become spaces so "<li>a</li><li>b</li>" does not read "ab".
+        $text = html_entity_decode(strip_tags(preg_replace('/<[^>]*>/', ' $0 ', $html) ?? $html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+    }
+
+    private static function cutAtWord(string $text, int $length): string
+    {
+        if (mb_strlen($text) <= $length) {
+            return $text;
+        }
+        $cut = mb_substr($text, 0, $length + 1);
+        $space = mb_strrpos($cut, ' ');
+        $cut = $space !== false && $space > 0 ? mb_substr($cut, 0, $space) : mb_substr($text, 0, $length);
+
+        return preg_replace('/[\s,;:\-–—]+$/u', '', $cut) ?? $cut;
+    }
+
     public function resolvedCanonicalUrl(string $default): string
     {
         $stored = trim((string) ($this->canonical_url ?? ''));

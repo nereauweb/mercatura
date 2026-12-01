@@ -100,6 +100,7 @@ return [
         'all_products' => 'Tutti i prodotti',
         'all_products_description' => 'Tutti i prodotti personalizzabili di :site: filtra per prezzo, colore, marchio e tecnica di stampa.',
         'brand_description' => 'Prodotti :brand personalizzabili su :site.',
+        'category_description' => ':category personalizzabili con il tuo logo su :site.',
         'categories' => 'Categorie',
         'subcategories' => 'Sottocategorie',
         'filters' => 'Filtri',
@@ -473,6 +474,7 @@ return [
     ],
 
     'product' => [
+        'seo_description_fallback' => ':product personalizzabile con il tuo logo su :site.',
         'buy_modal' => 'Calcola e acquista',
         'configurator_modal' => [
             'title' => 'Calcola e acquista',

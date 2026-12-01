@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 use Laravel\Scout\Attributes\SearchUsingFullText;
 use Laravel\Scout\Attributes\SearchUsingPrefix;
 use Laravel\Scout\Searchable;
@@ -499,17 +498,13 @@ class Product extends Model
         return app(ImportConnectors::class)->forSource($this->source)?->rawProductData($this) ?? [];
     }
 
-    public function get_seo_title()
+    public function get_seo_title(): string
     {
-        $title = strip_tags($this->seo_title ? $this->seo_title : $this->name);
-
-        return Str::limit($title, 60);
+        return $this->resolvedSeoTitle((string) $this->name);
     }
 
-    public function get_seo_description()
+    public function get_seo_description(): string
     {
-        $description = strip_tags($this->seo_description ? $this->seo_description : $this->description);
-
-        return Str::limit($description, 120);
+        return $this->resolvedSeoDescription($this->description, __('frontend.product.seo_description_fallback', ['product' => $this->name, 'site' => config('brand.name')]));
     }
 }

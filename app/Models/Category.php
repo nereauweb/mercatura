@@ -152,13 +152,13 @@ class Category extends Model
         return [$min_price, $max_price];
     }
 
-    public function get_seo_title()
+    public function get_seo_title(): string
     {
-        return strip_tags($this->seo_title ? $this->seo_title : $this->name);
+        return $this->resolvedSeoTitle((string) $this->name);
     }
 
-    public function get_seo_description()
+    public function get_seo_description(): string
     {
-        return strip_tags($this->seo_description ? $this->seo_description : $this->description);
+        return $this->resolvedSeoDescription($this->description, __('frontend.catalog.category_description', ['category' => $this->name, 'site' => config('brand.name')]));
     }
 }
