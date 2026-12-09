@@ -52,7 +52,7 @@ Route::get('/variante/{id}/cover', [FrontendListController::class, 'get_variant_
 Route::get('/search/suggest/{terms}', [FrontendSearchController::class, 'suggest'])->name('frontend.search.suggest');
 Route::get('/search/{terms}', [FrontendSearchController::class, 'get_products'])->name('frontend.search.products');
 // CATEGORIE E PRODOTTI
-Route::get('/prodotti', [FrontendListController::class, 'list_page'])->name('frontend.product.list');
+Route::get('/prodotti', [FrontendListController::class, 'all'])->name('frontend.product.list');
 Route::get('/categorie/id/{id}', [FrontendListController::class, 'index'])->name('frontend.category.show.by_id');
 Route::get('/categorie/{slug}', [FrontendListController::class, 'show'])->name('frontend.category.show.by_slug');
 Route::get('/prodotti/marchi/{brand}', [FrontendListController::class, 'brand'])->name('frontend.product.list.brand');

@@ -102,6 +102,7 @@ return [
     'catalog' => [
         'all_products' => 'Tutti i prodotti',
         'all_products_description' => 'Tutti i prodotti personalizzabili di :site: filtra per prezzo, colore, marchio e tecnica di stampa.',
+        'page_suffix' => ' – pagina :page',
         'brand_description' => 'Prodotti :brand personalizzabili su :site.',
         'category_description' => ':category personalizzabili con il tuo logo su :site.',
         'categories' => 'Categorie',

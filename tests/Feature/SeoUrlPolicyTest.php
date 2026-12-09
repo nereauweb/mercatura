@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\LegacyRedirect;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductColor;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Tests\Support\CustomizationFixture;
 use Tests\TestCase;
 
-/** Staging SEO review of 07/12/2026: one URL per entity, crawl hints, brand pages, generated meta. */
+/** Staging SEO review of 07/12/2026: one URL per entity, crawl hints, brand pages, generated meta, page N canonical. */
 final class SeoUrlPolicyTest extends TestCase
 {
     use DatabaseTransactions;
@@ -154,5 +155,62 @@ final class SeoUrlPolicyTest extends TestCase
         Page::query()->create(['title' => 'Novità seo', 'slug' => 'novita-seo', 'active' => 1, 'products' => 0, 'text' => '']);
         $expected = __('frontend.meta.page_description', ['page' => 'Novità seo', 'default' => __('frontend.meta.default_description')]);
         $this->get('/contenuti/novita-seo')->assertOk()->assertSee('<meta name="description" content="'.e($expected).'">', false);
+    }
+
+    /** @param  array<string, mixed>  $brand */
+    private function brandWithProduct(string $name, array $brand = []): Brand
+    {
+        $record = Brand::query()->create(array_merge(['name' => $name, 'slug' => \Illuminate\Support\Str::slug($name), 'active' => true], $brand));
+        $product = Product::query()->create(['sku' => 'SEO-'.$record->slug, 'source' => 'own', 'source_sku' => 'SEO-'.$record->slug, 'name' => 'Prodotto '.$name, 'slug' => 'prodotto-'.$record->slug, 'brand' => $name, 'brand_id' => $record->id, 'active' => 1, 'forced_status' => 'none']);
+        $variant = ProductVariant::query()->create([
+            'product_id' => $product->id, 'sku' => 'SEO-'.$record->slug.'-V', 'active' => 1, 'isSale' => 0, 'color_id' => ProductColor::query()->create(['label' => 'Nero '.$name, 'code' => '#000000'])->id,
+            'size_id' => (int) config('mercatura.catalog.one_size_id', 52), 'stock' => 10, 'next_stock_quantity' => 0, 'source' => 'OWN', 'source_sku' => 'SEO-'.$record->slug.'-V',
+        ]);
+        $product->forceFill(['main_variant_id' => $variant->id])->save();
+
+        return $record;
+    }
+
+    public function test_a_lone_brand_filter_redirects_to_the_brand_page(): void
+    {
+        $this->brandWithProduct('Marca Uno');
+        $this->brandWithProduct('Marca Nascosta', ['noindex' => true]);
+        $this->brandWithProduct('Marca Spenta', ['active' => false]);
+        Brand::query()->create(['name' => 'Marca Senza Prodotti', 'slug' => 'marca-senza-prodotti', 'active' => true]);
+
+        $this->get('/prodotti?brand=Marca%20Uno')->assertStatus(301)->assertRedirect('/prodotti/marchi/Marca%20Uno');
+        $this->get('/prodotti?brand=marca%20uno')->assertStatus(301)->assertRedirect('/prodotti/marchi/Marca%20Uno');
+        foreach (['?brand=Marca%20Uno&new=1', '?brand=Marca%20Uno,Altra', '?brand=Marca%20Nascosta', '?brand=Marca%20Spenta', '?brand=Marca%20Senza%20Prodotti', '?brand=Ignota', '?brand[]=Marca%20Uno', ''] as $query) {
+            $this->assertSame(200, $this->get('/prodotti'.$query)->getStatusCode(), $query);
+        }
+
+        // A legacy URL forwarding its query to /prodotti reaches the brand page in one hop.
+        LegacyRedirect::record('/products', '/prodotti', 301, true);
+        $this->get('/products?brand=Marca%20Uno')->assertStatus(301)->assertRedirect('/prodotti/marchi/Marca%20Uno');
+        $this->get('/products?brand=Marca%20Uno&new=1')->assertStatus(301)->assertRedirect('/prodotti?brand=Marca+Uno&new=1');
+    }
+
+    public function test_page_n_of_a_listing_is_self_canonical_with_the_page_in_the_title(): void
+    {
+        $category = Category::query()->create(['name' => 'Borracce', 'slug' => 'borracce-seo', 'active' => 1]);
+        $base = $category->fresh()->canonical_url();
+        $title = fn (string $html): string => preg_match('/<title>(.*?)<\/title>/s', $html, $m) ? trim($m[1]) : '';
+        $suffix = __('frontend.catalog.page_suffix', ['page' => 2]);
+
+        $first = $this->get('/categorie/borracce-seo')->assertOk()->getContent();
+        $this->assertStringContainsString('<link rel="canonical" href="'.$base.'" />', $first);
+        $this->assertStringNotContainsString($suffix, $title($first));
+
+        $second = $this->get('/categorie/borracce-seo?page=2')->assertOk()->getContent();
+        $this->assertStringContainsString('<link rel="canonical" href="'.$base.'?page=2" />', $second);
+        $this->assertStringContainsString($suffix, $title($second));
+        $this->assertStringNotContainsString($suffix, (string) preg_replace('/<title>.*?<\/title>/s', '', (string) strstr($second, '<h1')), 'the h1 keeps the listing name');
+
+        $filtered = $this->get('/categorie/borracce-seo?page=2&color=1')->assertOk()->getContent();
+        $this->assertStringContainsString('<link rel="canonical" href="'.$base.'" />', $filtered);
+
+        Category::query()->create(['name' => 'Tazze', 'slug' => 'tazze-seo', 'active' => 1, 'canonical_url' => 'https://example.test/tazze']);
+        $this->assertStringContainsString('<link rel="canonical" href="https://example.test/tazze?page=3" />', $this->get('/categorie/tazze-seo?page=3')->assertOk()->getContent());
+        $this->assertStringContainsString('<link rel="canonical" href="'.$base.'" />', $this->get('/categorie/borracce-seo?page=abc')->assertOk()->getContent());
     }
 }

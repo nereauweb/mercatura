@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\BrandListingRedirect;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -20,7 +21,8 @@ class LegacyRedirect extends Model
     /**
      * The URL to send the visitor to: `{name}` placeholders in the target take the
      * value of that query parameter (`/search/{q}` for `?q=penne`), and a redirect
-     * flagged keep_query forwards the remaining query string (`/prodotti?brand=X`).
+     * flagged keep_query forwards the remaining query string (`/prodotti?brand=X&new=1`),
+     * except a lone brand, which goes straight to its brand page (BrandListingRedirect).
      *
      * @param  array<string, mixed>  $query  the request's query parameters
      */
@@ -38,6 +40,11 @@ class LegacyRedirect extends Model
         }, $this->to_path);
         if ($this->keep_query) {
             $rest = array_diff_key($query, array_flip($used));
+            // One hop: `/prodotti?brand=X` would answer 301 to the brand page itself.
+            $brandPath = $target === '/prodotti' ? BrandListingRedirect::pathFor($rest) : null;
+            if ($brandPath !== null) {
+                return $brandPath;
+            }
             if ($rest !== []) {
                 $target .= (str_contains($target, '?') ? '&' : '?').http_build_query($rest);
             }

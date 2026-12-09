@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\BrandListingRedirect;
 use App\Support\CanonicalRedirect;
 use App\Support\CanonicalUrl;
 use Illuminate\Http\Request;
@@ -32,6 +33,17 @@ class FrontendListController extends Controller
         }
 
         return $this->list_page($category);
+    }
+
+    // all products; a lone brand filter is the brand page (one URL per entity)
+    public function all(Request $request)
+    {
+        $brandPath = BrandListingRedirect::pathFor($request->query->all());
+        if ($brandPath !== null) {
+            return redirect($brandPath, 301);
+        }
+
+        return $this->list_page();
     }
 
     // by brand
@@ -110,6 +122,13 @@ class FrontendListController extends Controller
             $noindex = true;
         }
 
+        // Page N of a listing is its own page for search engines: self-canonical (page only, no filters)
+        // and a distinct title. Filtered or sorted listings keep the base canonical (CLAUDE.md "SEO rules").
+        $requestedPage = request()->query('page');
+        $page = is_string($requestedPage) && ctype_digit($requestedPage) ? (int) $requestedPage : 1;
+        $canonical_page = $page > 1 && array_keys(request()->query()) === ['page'] ? $page : 1;
+        $page_suffix = $page > 1 ? __('frontend.catalog.page_suffix', ['page' => $page]) : '';
+
         // Breadcrumb: ordine corretto root -> ... -> pagina corrente (position 1 = primo nella navigazione)
         $breadcrumbs = [['name' => config('brand.name'), 'url' => CanonicalUrl::absolute('/')]];
         if ($category) {
@@ -135,7 +154,7 @@ class FrontendListController extends Controller
 
         $seoModel = $category ?: ($brandRecord ?? null);
 
-        return view('frontend.pages.list', compact('count', 'category', 'selected_brand', 'bestsellers', 'page_title', 'page_description', 'canonical', 'noindex', 'breadcrumbs', 'breadcrumbStructuredData', 'seoModel'));
+        return view('frontend.pages.list', compact('count', 'category', 'selected_brand', 'bestsellers', 'page_title', 'page_description', 'canonical', 'canonical_page', 'page_suffix', 'noindex', 'breadcrumbs', 'breadcrumbStructuredData', 'seoModel'));
 
     }
 

@@ -118,8 +118,10 @@ being replaced and better where the rewrite allows.
 - **URLs are stable and canonical.** Slugs come from the model, one URL per
   entity, trailing-slash and case policy applied in one place (middleware),
   `rel="canonical"` on every indexable page, self-referencing by default.
-  Filtered/sorted/paginated listings canonicalise to the base listing unless
-  a deliberate decision says otherwise.
+  Filtered/sorted listings canonicalise to the base listing unless a
+  deliberate decision says otherwise. Page N > 1 of an unfiltered listing is
+  self-canonical (`?page=N`) with " – pagina N" in the `<title>` (decision of
+  09/12/2026: Google advises against pointing a whole series at page 1).
 - **Every indexable page has a `<title>` and meta description** from model
   fields (`meta_title`, `meta_description`) with sensible generated fallbacks;
   one `<h1>` per page; heading hierarchy respected in components.

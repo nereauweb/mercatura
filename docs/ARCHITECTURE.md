@@ -452,7 +452,8 @@ At parity with the platform being replaced, then better. The core owns:
 - Rendering: `<title>` and description with generated fallbacks, single
   `<h1>`, canonical on every indexable page, `noindex` on account, cart,
   checkout, search results and filtered listings (filtered listings
-  canonicalise to the base listing unless configured otherwise).
+  canonicalise to the base listing unless configured otherwise; page N > 1
+  of an unfiltered listing is self-canonical with the page in the title).
 - Structured data as JSON-LD from components: `Product`/`Offer` (price,
   availability, currency from config), `BreadcrumbList`, `Organization`
   (from `config/brand.php`), `WebSite`. Covered by tests that validate the
