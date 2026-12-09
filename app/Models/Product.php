@@ -500,7 +500,40 @@ class Product extends Model
 
     public function get_seo_title(): string
     {
-        return $this->resolvedSeoTitle((string) $this->name);
+        return $this->resolvedSeoTitle($this->nameWithDistinguishingColour());
+    }
+
+    /**
+     * Suppliers give one name to several products: an article split by colour
+     * into separate codes (white or natural edition) is told apart by its colour
+     * when it has exactly one and no other active product of that name offers it.
+     * Every other duplicate keeps the plain name (content work, not code).
+     */
+    private function nameWithDistinguishingColour(): string
+    {
+        $name = (string) $this->name;
+        if (! $this->active || ! isset(self::sharedNames()[mb_strtolower(trim($name))])) {
+            return $name;
+        }
+        $colourIds = ProductVariant::query()->where('product_id', $this->id)->where('active', 1)->distinct()->pluck('color_id');
+        if ($colourIds->count() !== 1) {
+            return $name;
+        }
+        $colourId = (int) $colourIds->first();
+        $sharedByAnother = ProductVariant::query()->where('active', 1)->where('color_id', $colourId)
+            ->whereIn('product_id', self::query()->select('id')->where('active', 1)->where('name', $name)->whereKeyNot($this->id))
+            ->exists();
+        $label = trim((string) ProductColor::query()->whereKey($colourId)->value('label'));
+
+        return $sharedByAnother || $label === '' ? $name : __('frontend.product.seo_title_colour', ['name' => $name, 'colour' => $label]);
+    }
+
+    /** @return array<string, bool> lower-cased names of more than one active product (cached for an hour) */
+    private static function sharedNames(): array
+    {
+        return Cache::remember('products.shared_names', now()->addHour(), fn (): array => self::query()
+            ->where('active', 1)->select('name')->groupBy('name')->havingRaw('COUNT(*) > 1')->pluck('name')
+            ->mapWithKeys(fn ($name): array => [mb_strtolower(trim((string) $name)) => true])->all());
     }
 
     public function get_seo_description(): string

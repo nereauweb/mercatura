@@ -481,6 +481,7 @@ return [
     'product' => [
         'seo_description_fallback' => ':product personalizzabile con il tuo logo su :site.',
         'seo_description_suffix' => 'Personalizzabile con il tuo logo su :site.',
+        'seo_title_colour' => ':name – :colour',
         'buy_modal' => 'Calcola e acquista',
         'configurator_modal' => [
             'title' => 'Calcola e acquista',

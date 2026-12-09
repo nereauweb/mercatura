@@ -213,4 +213,46 @@ final class SeoUrlPolicyTest extends TestCase
         $this->assertStringContainsString('<link rel="canonical" href="https://example.test/tazze?page=3" />', $this->get('/categorie/tazze-seo?page=3')->assertOk()->getContent());
         $this->assertStringContainsString('<link rel="canonical" href="'.$base.'" />', $this->get('/categorie/borracce-seo?page=abc')->assertOk()->getContent());
     }
+
+    /** @param  list<int>  $colourIds */
+    private function productInColours(string $sku, string $name, array $colourIds, int $active = 1): Product
+    {
+        $product = Product::query()->create(['sku' => $sku, 'source' => 'own', 'source_sku' => $sku, 'name' => $name, 'slug' => strtolower($sku), 'active' => $active, 'forced_status' => 'none']);
+        foreach ($colourIds as $i => $colourId) {
+            ProductVariant::query()->create([
+                'product_id' => $product->id, 'sku' => $sku.'-'.$i, 'active' => 1, 'isSale' => 0, 'color_id' => $colourId,
+                'size_id' => (int) config('mercatura.catalog.one_size_id', 52), 'stock' => 10, 'next_stock_quantity' => 0, 'source' => 'OWN', 'source_sku' => $sku.'-'.$i,
+            ]);
+        }
+
+        return $product;
+    }
+
+    public function test_a_shared_name_takes_the_colour_only_where_it_tells_the_products_apart(): void
+    {
+        $colour = fn (string $label): int => ProductColor::query()->create(['label' => $label, 'code' => '#000000'])->id;
+        [$white, $natural, $black, $red] = [$colour('Bianco seo'), $colour('Naturale seo'), $colour('Nero seo'), $colour('Rosso seo')];
+        $title = fn (string $name, string $colourLabel): string => __('frontend.product.seo_title_colour', ['name' => $name, 'colour' => $colourLabel]);
+
+        $base = $this->productInColours('SHOP-1', 'Shopper seo', [$black, $red]);
+        $whiteEdition = $this->productInColours('SHOP-101', 'Shopper seo', [$white]);
+        $naturalEdition = $this->productInColours('SHOP-122', 'Shopper seo', [$natural]);
+        $twinA = $this->productInColours('TWIN-1', 'Cuffie seo', [$black]);
+        $twinB = $this->productInColours('TWIN-2', 'Cuffie seo', [$black]);
+        $alone = $this->productInColours('ALONE', 'Unico seo', [$white]);
+        $hiddenTwin = $this->productInColours('HID-1', 'Penna seo', [$white]);
+        $this->productInColours('HID-2', 'Penna seo', [$white], active: 0);
+        Cache::flush();
+
+        $this->assertSame('Shopper seo', $base->get_seo_title(), 'several colours: content work');
+        $this->assertSame($title('Shopper seo', 'Bianco seo'), $whiteEdition->get_seo_title());
+        $this->assertSame($title('Shopper seo', 'Naturale seo'), $naturalEdition->get_seo_title());
+        $this->assertSame('Cuffie seo', $twinA->get_seo_title(), 'the same colour does not tell them apart');
+        $this->assertSame('Cuffie seo', $twinB->get_seo_title());
+        $this->assertSame('Unico seo', $alone->get_seo_title(), 'a unique name stays as it is');
+        $this->assertSame('Penna seo', $hiddenTwin->get_seo_title(), 'inactive products do not count');
+
+        $whiteEdition->forceFill(['seo_title' => 'Shopper bianca personalizzata'])->save();
+        $this->assertSame('Shopper bianca personalizzata', $whiteEdition->get_seo_title(), 'a stored title wins');
+    }
 }
