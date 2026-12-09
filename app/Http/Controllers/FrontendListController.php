@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\CanonicalRedirect;
 use App\Support\CanonicalUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -23,6 +25,10 @@ class FrontendListController extends Controller
         $category = Category::where('slug', $slug)->first();
         if (! $category) {
             abort(404); // an unknown slug may have a stored redirect (Handler); the full listing lives at /prodotti
+        }
+        if ($category->slug !== $slug) {
+            // The slug lookup ignores case: one URL per category (CLAUDE.md "SEO rules").
+            return CanonicalRedirect::to($request, Category::pathForSlug($category->slug));
         }
 
         return $this->list_page($category);
@@ -90,8 +96,11 @@ class FrontendListController extends Controller
             $canonical = $category->canonical_url();
             $noindex = false;
         } elseif ($selected_brand) {
-            $page_title = $selected_brand;
-            $page_description = __('frontend.catalog.brand_description', ['brand' => $selected_brand, 'site' => config('brand.name')]);
+            // The listing filters on the product label; the brand record with that name carries the SEO fields.
+            $brandRecord = Brand::query()->where('name', $selected_brand)->first();
+            $defaultDescription = __('frontend.catalog.brand_description', ['brand' => $selected_brand, 'site' => config('brand.name')]);
+            $page_title = $brandRecord ? $brandRecord->resolvedSeoTitle($selected_brand) : $selected_brand;
+            $page_description = $brandRecord ? $brandRecord->resolvedSeoDescription($brandRecord->description, $defaultDescription) : $defaultDescription;
             $canonical = CanonicalUrl::absolute('/prodotti/marchi/'.rawurlencode($selected_brand));
             $noindex = false;
         } else {
@@ -124,7 +133,9 @@ class FrontendListController extends Controller
             ])->values()->all(),
         ];
 
-        return view('frontend.pages.list', compact('count', 'category', 'selected_brand', 'bestsellers', 'page_title', 'page_description', 'canonical', 'noindex', 'breadcrumbs', 'breadcrumbStructuredData'));
+        $seoModel = $category ?: ($brandRecord ?? null);
+
+        return view('frontend.pages.list', compact('count', 'category', 'selected_brand', 'bestsellers', 'page_title', 'page_description', 'canonical', 'noindex', 'breadcrumbs', 'breadcrumbStructuredData', 'seoModel'));
 
     }
 

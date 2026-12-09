@@ -26,21 +26,42 @@ trait HasSeoFields
         return $stored !== '' ? $stored : self::plainText($fallback);
     }
 
+    /** A generated description shorter than this says too little on its own: $thinSuffix is appended. */
+    public const SEO_DESCRIPTION_MIN_LENGTH = 70;
+
     /**
      * Meta description: the stored seo_description as written; otherwise $text
      * (usually the model description) as plain text cut at a word boundary,
      * without an ellipsis; otherwise $fallback.
+     *
+     * When the generated text is thin (shorter than SEO_DESCRIPTION_MIN_LENGTH,
+     * or the same as $name, i.e. the page title) and a $thinSuffix is given,
+     * the suffix is appended as its own sentence.
      */
-    public function resolvedSeoDescription(?string $text, string $fallback = ''): string
+    public function resolvedSeoDescription(?string $text, string $fallback = '', string $thinSuffix = '', string $name = ''): string
     {
         $stored = self::plainText((string) ($this->seo_description ?? ''));
         if ($stored !== '') {
             return $stored;
         }
 
-        $generated = self::cutAtWord(self::plainText((string) $text), self::SEO_DESCRIPTION_LENGTH);
+        $generated = self::plainText((string) $text);
+        if ($generated === '') {
+            return self::plainText($fallback);
+        }
 
-        return $generated !== '' ? $generated : self::plainText($fallback);
+        $suffix = self::plainText($thinSuffix);
+        $isName = $name !== '' && self::comparable($generated) === self::comparable(self::plainText($name));
+        if ($suffix !== '' && ($isName || mb_strlen($generated) < self::SEO_DESCRIPTION_MIN_LENGTH)) {
+            $generated = rtrim($generated, ' ').(preg_match('/[.!?…]$/u', $generated) ? ' ' : '. ').$suffix;
+        }
+
+        return self::cutAtWord($generated, self::SEO_DESCRIPTION_LENGTH);
+    }
+
+    private static function comparable(string $text): string
+    {
+        return mb_strtolower(trim($text, " \t.!?…"));
     }
 
     private static function plainText(string $html): string

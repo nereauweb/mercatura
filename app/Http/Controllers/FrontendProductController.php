@@ -6,6 +6,7 @@ use App\Models\Customizations\Customization;
 use App\Models\Customizations\CustomizationArea;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\CanonicalRedirect;
 use App\Support\CaughtExceptionLogger;
 use App\Support\Connectors\CustomizationPipeline;
 use App\Support\Customizations\LineJson;
@@ -64,6 +65,10 @@ class FrontendProductController extends Controller
             ], $e);
             abort(404);
         }
+        if ($product->slug !== $slug) {
+            // The slug lookup ignores case: one URL per product (CLAUDE.md "SEO rules").
+            return CanonicalRedirect::to($request, Product::pathForSlug($product->slug));
+        }
         $article = $product->main_variant();
         if (! $article) {
             $this->logProductNavFailure('show_by_slug:no_main_variant', [
@@ -105,6 +110,10 @@ class FrontendProductController extends Controller
                 'url' => $request->fullUrl(),
             ]);
             abort(404);
+        }
+        if ($product->slug !== $slug || $article->sku !== $sku) {
+            // Any slug used to answer with the variant (and the lookups ignore case): one URL per variant.
+            return CanonicalRedirect::to($request, Product::pathForSlug($product->slug).'/'.$article->sku);
         }
 
         return $this->show_variant($article, $product);
@@ -150,6 +159,11 @@ class FrontendProductController extends Controller
             'sku' => $product->sku,
             'category' => $productCategory ? $productCategory->name : '',
         ];
+        // Brand only from a brand record: the raw label also carries supplier placeholders ("Unbranded", "0").
+        $brandName = $product->brandRecord?->name;
+        if ($brandName !== null && $brandName !== '') {
+            $productStructuredData['brand'] = ['@type' => 'Brand', 'name' => $brandName];
+        }
 
         $page = ProductPageData::for($product, $article, $has_printing, $has_packaging);
 

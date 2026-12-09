@@ -15,11 +15,20 @@ use Symfony\Component\HttpFoundation\Response;
  * a legacy one with a stored redirect, the visitor goes straight to the final
  * target instead of through the slash-less URL first (no chains). Replaces
  * the Apache rule that used to do the redirect before the application ran.
+ * `/index.php` (the front controller, never a page URL) goes to `/` the same way.
  */
 class NormalizeTrailingSlash
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $requestPath = (string) parse_url($request->getRequestUri(), PHP_URL_PATH);
+        if (($requestPath === '/index.php' || str_starts_with($requestPath, '/index.php/')) && in_array($request->method(), ['GET', 'HEAD'], true)) {
+            // The front controller is not a URL: /index.php and /index.php/x answer once with a 301 to / and /x.
+            $query = $request->getQueryString();
+            $target = '/'.ltrim(substr($requestPath, strlen('/index.php')), '/');
+
+            return redirect()->away($request->getSchemeAndHttpHost().$target.($query !== null && $query !== '' ? '?'.$query : ''), 301);
+        }
         $path = $request->getPathInfo();
         if ($path === '/' || ! str_ends_with($path, '/') || ! in_array($request->method(), ['GET', 'HEAD'], true)) {
             return $next($request);

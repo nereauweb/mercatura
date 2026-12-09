@@ -505,6 +505,11 @@ class Product extends Model
 
     public function get_seo_description(): string
     {
-        return $this->resolvedSeoDescription($this->description, __('frontend.product.seo_description_fallback', ['product' => $this->name, 'site' => config('brand.name')]));
+        return $this->resolvedSeoDescription(
+            $this->description,
+            __('frontend.product.seo_description_fallback', ['product' => $this->name, 'site' => config('brand.name')]),
+            __('frontend.product.seo_description_suffix', ['site' => config('brand.name')]),
+            (string) $this->name,
+        );
     }
 }

@@ -12,6 +12,8 @@ return [
 
     'meta' => [
         'default_description' => 'Prodotti personalizzati per aziende: catalogo, preventivi e ordini online.',
+        // CMS page without its own description or text: the page name in front of the site description.
+        'page_description' => ':page — :default',
     ],
 
     'nav' => [
@@ -67,6 +69,7 @@ return [
     ],
 
     'home' => [
+        'heading' => ':tagline',
         'hero_title' => 'Benvenuto su :brand',
         'hero_text' => 'Prodotti personalizzati per la tua azienda: scegli, configura, ordina.',
         'hero_cta' => 'Scopri il catalogo',
@@ -419,6 +422,7 @@ return [
 
     'contact' => [
         'title' => 'Contattaci',
+        'meta_description' => 'Contatta :site: telefono, email, indirizzo e modulo per richieste di informazioni e preventivi.',
         'form_title' => 'Lascia un messaggio',
         'contacts' => 'Recapiti',
         'subject' => 'Oggetto',
@@ -475,6 +479,7 @@ return [
 
     'product' => [
         'seo_description_fallback' => ':product personalizzabile con il tuo logo su :site.',
+        'seo_description_suffix' => 'Personalizzabile con il tuo logo su :site.',
         'buy_modal' => 'Calcola e acquista',
         'configurator_modal' => [
             'title' => 'Calcola e acquista',

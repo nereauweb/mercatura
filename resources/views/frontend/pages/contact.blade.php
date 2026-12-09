@@ -1,9 +1,9 @@
-{{-- @mercatura-view frontend.pages.contact @version 2 --}}
+{{-- @mercatura-view frontend.pages.contact @version 3 --}}
 {{-- Contact form with honeypot and captcha; contact details and optional map from config/brand.php. --}}
 @extends('frontend.public.layout')
 @section('title', __('frontend.contact.title').' | '.config('brand.name'))
 @section('head_meta')
-	<x-frontend::seo.meta :title="__('frontend.contact.title')" :description="__('frontend.meta.default_description')" :url="\App\Support\CanonicalUrl::absolute('/contattaci')" />
+	<x-frontend::seo.meta :title="__('frontend.contact.title')" :description="__('frontend.contact.meta_description', ['site' => config('brand.name')])" :url="\App\Support\CanonicalUrl::absolute('/contattaci')" />
 @endsection
 @section('content')
 	@php $map = config('brand.contact.map_embed_url'); $c = $customer ?? null; @endphp

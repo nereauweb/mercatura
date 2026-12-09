@@ -88,6 +88,7 @@ Route::post('preventivo/invia', [FrontendQuotationController::class, 'store'])->
 Route::get('/preventivo/{id}/modifica', [FrontendQuotationController::class, 'edit'])->name('frontend.quotation.edit');
 Route::put('/preventivo/{id}/aggiorna', [FrontendQuotationController::class, 'update'])->name('frontend.quotation.update');
 // CARRELLO E CHECKOUT
+Route::permanentRedirect('/carrello', '/carrello/riepilogo');
 Route::get('/carrello/riepilogo', [FrontendCartController::class, 'cart'])->name('frontend.cart.index');
 Route::post('/carrello/aggiungi', [FrontendCartController::class, 'add_to_cart'])->name('frontend.cart.add');
 Route::post('/carrello/grafica', [FrontendCartController::class, 'uploadArtwork'])->name('frontend.cart.artwork');

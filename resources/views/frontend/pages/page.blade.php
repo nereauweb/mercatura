@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.pages.page @version 4 --}}
+{{-- @mercatura-view frontend.pages.page @version 5 --}}
 {{-- CMS page: optional cover with title and call to action, text, raw content, optional product list, extra text.
      Colour names stored with the page map to semantic tokens. Stacks: page-before, page-after. --}}
 @extends('frontend.public.layout')
@@ -6,7 +6,7 @@
     $tokens = ['bianco' => 'text-on-dark', 'blu-corporate' => 'text-primary', 'nero' => 'text-text', 'verde' => 'text-positive', 'arancione' => 'text-accent'];
     $token = fn ($name, $default) => $tokens[$name] ?? $default;
     $title = $page->seo_title ?: $page->title;
-    $description = $page->seo_description ?: \Illuminate\Support\Str::limit(strip_tags((string) $page->text), 160);
+    $description = $page->resolvedSeoDescription($page->text, __('frontend.meta.page_description', ['page' => $title, 'default' => __('frontend.meta.default_description')]));
 @endphp
 @section('title', $title.' | '.config('brand.name'))
 @section('head_meta')

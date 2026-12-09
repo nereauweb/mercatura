@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Page;
 use App\Models\Product;
@@ -95,6 +96,20 @@ class GenerateSitemap extends Command
             }
         }
         $this->info("Aggiunte {$categories->count()} categorie");
+
+        // Add brand pages: brand records whose name is the label of at least one active product
+        $this->info('Aggiunta marchi...');
+        $brandUpdates = Product::where('active', 1)->whereNotNull('brand')->where('brand', '!=', '')
+            ->groupBy('brand')->selectRaw('brand, max(updated_at) as last_update')->pluck('last_update', 'brand');
+        $brands = Brand::where('active', 1)->where('noindex', false)->whereIn('name', $brandUpdates->keys())->get();
+        foreach ($brands as $brand) {
+            $url = $brand->resolvedCanonicalUrl(CanonicalUrl::absolute($brand->defaultPath()));
+            $sitemap->add(Url::create($url)
+                ->setPriority(0.7)
+                ->setChangeFrequency(Url::CHANGE_FREQUENCY_WEEKLY)
+                ->setLastModificationDate(Carbon::parse($brandUpdates[$brand->name] ?? $brand->updated_at)));
+        }
+        $this->info("Aggiunti {$brands->count()} marchi");
 
         // Add all content pages
         $this->info('Aggiunta pagine contenuti...');

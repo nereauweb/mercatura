@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.pages.home @version 4 --}}
+{{-- @mercatura-view frontend.pages.home @version 5 --}}
 {{-- Home: hero slideshow, selling points, promo products, top categories, green products, newsletter.
      Data from FrontendContentController: $slides, $promo, $green; $nav_categories shared by AppServiceProvider.
      Stacks: home-before, home-after-hero, home-after-promo, home-after. --}}
@@ -21,7 +21,8 @@
 @endpush
 
 @section('content')
-	<h1 class="sr-only">{{ $pageTitle }}</h1>
+	{{-- The heading describes the shop; the title keeps "brand | tagline". --}}
+	<h1 class="sr-only">{{ __('frontend.home.heading', ['brand' => $brand['name'], 'tagline' => $brand['tagline']]) }}</h1>
 	<div id="home-page" class="mx-auto max-w-7xl px-4">
 		@stack('home-before')
 

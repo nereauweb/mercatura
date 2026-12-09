@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.pages.list @version 4 --}}
+{{-- @mercatura-view frontend.pages.list @version 5 --}}
 {{-- Catalogue listing: category, brand or all products. Composes breadcrumb, sidebar navigation, bestsellers
      and the Livewire list with its filters. Data from FrontendListController::list_page.
      Stacks: catalog-before, catalog-after-bestsellers, catalog-after. --}}
@@ -7,7 +7,7 @@
 @section('title', $page_title.' | '.config('brand.name'))
 
 @section('head_meta')
-	<x-frontend::seo.meta :title="$page_title" :description="$page_description" :url="$canonical" :noindex="$noindex" :model="$category ?? null" />
+	<x-frontend::seo.meta :title="$page_title" :description="$page_description" :url="$canonical" :noindex="$noindex" :model="$seoModel ?? ($category ?: null)" />
 @endsection
 
 @section('content')
