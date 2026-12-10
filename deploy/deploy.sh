@@ -6,6 +6,21 @@ set -euo pipefail
 
 PHP="${PHP:-php8.4}"
 
+# Private packages (vcs repositories in composer.json): check that Composer's GitHub
+# token can read each one before composer touches vendor/, so a rejected token stops
+# the deploy with the site still running. The token goes to curl on stdin, never in argv;
+# it is the last line of the output (old Composer on PHP 8.4 prints deprecations first).
+token="$($PHP /usr/bin/composer config github-oauth.github.com 2>/dev/null | tail -n 1 || true)"
+for url in $($PHP -r 'foreach ((json_decode(file_get_contents("composer.json"), true)["repositories"] ?? []) as $r) { if (($r["type"] ?? "") === "vcs") echo $r["url"], PHP_EOL; }'); do
+    case "$url" in https://github.com/*) ;; *) continue ;; esac
+    repo="${url#https://github.com/}"
+    repo="${repo%.git}"
+    if ! printf 'header = "Authorization: Bearer %s"\n' "$token" | curl -sf -K - -o /dev/null "https://api.github.com/repos/$repo"; then
+        echo "Composer's GitHub token cannot read $repo: deploy stopped, vendor/ untouched." >&2
+        exit 1
+    fi
+done
+
 $PHP /usr/bin/composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 npm ci --no-audit --no-fund
 npm run build
