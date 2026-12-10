@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Checkout;
 
 use App\Support\Customizations\LinePricer;
+use App\Support\Customizations\OrderableQuantity;
 use App\Support\Customizations\Pricing;
 use App\Support\FrontendDebugLog;
 use App\Support\ShippingDate;
@@ -84,6 +85,24 @@ final class CartData
         FrontendDebugLog::prezzoCarrello('Totali carrello: spedizione '.$cart['delivery_cost'].' | imponibile '.$cart['total_price'].' | IVA '.$cart['tax'].' | costi addizionali '.$cart['total_additional_costs'].' | totale '.$cart['total_taxed_price'].' | giorni '.$cart['delivery_days']);
 
         return $cart;
+    }
+
+    /**
+     * Why the session cart cannot be ordered (a line below an article's minimum
+     * purchasable quantity; samples are exempt), or null when it can.
+     *
+     * @param  array<string, array<string, mixed>>  $sessionCart
+     */
+    public static function orderError(array $sessionCart): ?string
+    {
+        foreach ($sessionCart as $sci) {
+            $articles = array_map(fn ($article): array => [intval($article[0]), intval($article[1])], (array) ($sci['articles'] ?? []));
+            if (($error = OrderableQuantity::error($articles, (bool) ($sci['sample'] ?? false))) !== null) {
+                return $error;
+            }
+        }
+
+        return null;
     }
 
     /** @return array<string, array<string, mixed>> */

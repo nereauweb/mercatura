@@ -164,6 +164,9 @@ final class FrontendCheckoutOnepage extends Component
         if ($sessionCart === []) {
             return $this->redirectRoute('frontend.cart.index');
         }
+        if (($error = CartData::orderError($sessionCart)) !== null) {
+            throw ValidationException::withMessages(['checkout' => $error]);
+        }
         $cart = CartData::build($sessionCart);
         $artwork = [];
         foreach ($cart['items'] as $item) {

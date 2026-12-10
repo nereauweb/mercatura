@@ -16,7 +16,9 @@ use App\Support\Connectors\CustomizationPipeline;
  * - The article tier and the markup band are chosen by the quantity of the
  *   whole line; the band's value includes the unit cost of the chosen
  *   customizations when config pricing.markup_basis is 'line'; every
- *   article's price is cost + markup.
+ *   article's price is cost + markup. Below the first quantity of an
+ *   article's price list the first tier's cost applies, never 0
+ *   (OrderableQuantity refuses such a line).
  * - Each chosen option is re-resolved on every article (the equivalent
  *   technique + position + size + option of that variant) and priced on the
  *   line quantity's tier with the article's markup; packaging, when asked,
@@ -57,7 +59,9 @@ final class LinePricer
         foreach ($articles as [$variantId, $articleQuantity]) {
             $variant = ProductVariant::query()->findOrFail((int) $variantId);
             $articleQuantity = (int) $articleQuantity;
-            $original = (float) $variant->price_per_quantity($quantity, true);
+            // Below the first quantity of the price list there is no cost: price at the first one,
+            // never 0 (such a line is refused by OrderableQuantity before it is ordered).
+            $original = (float) $variant->price_per_quantity(max($quantity, (int) $variant->min_quantity()), true);
             $resolved = [];
             $customizationUnitCost = 0.0;
             foreach ($options as $chosen) {

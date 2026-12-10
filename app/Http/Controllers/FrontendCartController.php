@@ -13,6 +13,7 @@ use App\Support\ArtworkFiles;
 use App\Support\Checkout\CartData;
 use App\Support\Checkout\CheckoutGuard;
 use App\Support\CustomerFormRules;
+use App\Support\Customizations\OrderableQuantity;
 use App\Support\FrontendDebugLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,9 @@ class FrontendCartController extends Controller
         $decodedCartItem['has_packaging'] = $this->normalizeCheckboxLike($decodedCartItem['has_packaging'] ?? 0);
         // A sample is one plain piece (docs/04 §4.6); artwork maps an option id to a token returned by uploadArtwork().
         $decodedCartItem['sample'] = config('mercatura.storefront.samples') ? $this->normalizeCheckboxLike($decodedCartItem['sample'] ?? 0) : 0;
+        if (($error = OrderableQuantity::error($normalizedArticles, (bool) $decodedCartItem['sample'])) !== null) {
+            return back()->with('error', $error);
+        }
         $decodedCartItem['artwork'] = $this->normalizeArtwork($decodedCartItem['artwork'] ?? [], $request);
 
         $session_cart = $request->session()->has('cart') ? session('cart') : [];
@@ -92,6 +96,9 @@ class FrontendCartController extends Controller
             return back()->withErrors([
                 'checkout' => 'Carrello vuoto',
             ]);
+        }
+        if (($error = CartData::orderError((array) $session_cart)) !== null) {
+            return redirect()->route('frontend.cart.index')->withErrors(['checkout' => $error]);
         }
         if (config('mercatura.storefront.checkout') === 'onepage') {
             FrontendDebugLog::carrelloPagamento('checkout:redirect_onepage');
@@ -277,6 +284,9 @@ class FrontendCartController extends Controller
                 'checkout' => 'Carrello vuoto',
             ]);
         }
+        if (($error = CartData::orderError((array) $session_cart)) !== null) {
+            return redirect()->route('frontend.cart.index')->withErrors(['checkout' => $error]);
+        }
         $cart = $this->session_data_to_cart($session_cart);
         $user = Auth::user();
         $placer = app(PlaceOrder::class);
@@ -321,6 +331,9 @@ class FrontendCartController extends Controller
         }
         if (empty(CartData::fromSession($request->session()))) {
             return redirect()->route('frontend.cart.index')->withErrors(['checkout' => 'Carrello vuoto']);
+        }
+        if (($error = CartData::orderError(CartData::fromSession($request->session()))) !== null) {
+            return redirect()->route('frontend.cart.index')->withErrors(['checkout' => $error]);
         }
         if (Auth::check() && ($blockCode = $this->checkoutBlockCode(Auth::user())) !== null) {
             return redirect()->route('frontend.cart.index')->withErrors(['checkout' => $this->checkoutBlockMessage($blockCode)]);

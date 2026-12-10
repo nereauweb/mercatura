@@ -206,6 +206,12 @@ skips the minimum surcharge for it, the cart shows "Campione", the order
 item carries `is_sample` (new column) and the admin order view shows the
 badge. No customization allowed on a sample line.
 
+The first quantity of an article's price list is its minimum purchasable
+quantity, per article (colour and size), decision of 10/12/2026:
+`OrderableQuantity` refuses a line below it in the configurator summary,
+add to cart, checkout and order placement. The sample is the exception:
+one piece of one article, priced on the first tier of the list.
+
 ### 4.7 Onepage checkout (`storefront.checkout = onepage`)
 
 `/checkout` renders a Livewire component `CheckoutOnepage` (server-side

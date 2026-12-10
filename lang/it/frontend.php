@@ -210,6 +210,8 @@ return [
         'quote_only' => 'Questo prodotto è disponibile solo su preventivo: richiedi un preventivo rapido, ti risponderemo entro 24 ore.',
         'artwork_invalid' => 'Il file non è valido o non è tra i formati accettati.',
         'sample' => 'Campione',
+        'below_minimum' => "L'articolo :sku si ordina da un minimo di :min pezzi.",
+        'sample_one_piece' => 'Il campione è un solo pezzo di un solo articolo.',
         'shipping_date' => 'Data di spedizione',
         'title' => 'Carrello',
         'summary' => 'Riepilogo',

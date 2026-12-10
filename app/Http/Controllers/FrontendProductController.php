@@ -11,6 +11,7 @@ use App\Support\CaughtExceptionLogger;
 use App\Support\Connectors\CustomizationPipeline;
 use App\Support\Customizations\LineJson;
 use App\Support\Customizations\LinePricer;
+use App\Support\Customizations\OrderableQuantity;
 use App\Support\FrontendDebugLog;
 use App\Support\ProductPageData;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -276,11 +277,16 @@ class FrontendProductController extends Controller
     /** The priced line as JSON (docs/04 §4.1): the same request as `articoli`, structured instead of formatted lines. */
     public function configuratorSummary(Request $request)
     {
+        $articles = array_map(fn ($article): array => [intval($article[0]), intval($article[1])], (array) $request->input('articles', []));
+        $sample = config('mercatura.storefront.samples') && $request->sample == '1';
+        if (($error = OrderableQuantity::error($articles, $sample)) !== null) {
+            return response()->json(['message' => $error], 422);
+        }
         $line = app(LinePricer::class)->price(
-            array_map(fn ($article): array => [intval($article[0]), intval($article[1])], (array) $request->input('articles', [])),
+            $articles,
             array_map('intval', (array) ($request->input('customizations') ?: $request->input('printings') ?: [])),
             $request->has_packaging == '1',
-            config('mercatura.storefront.samples') && $request->sample == '1',
+            $sample,
         );
 
         return response()->json(LineJson::from($line));
