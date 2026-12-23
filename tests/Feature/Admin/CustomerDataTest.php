@@ -292,6 +292,16 @@ final class CustomerDataTest extends TestCase
         $this->assertSame([__('admin.privacy.erase.files_failed', ['count' => 1]), __('admin.privacy.erase.payment_account', ['id' => 'cus_123'])], $left);
     }
 
+    public function test_an_address_created_on_the_fly_belongs_to_the_customer(): void
+    {
+        $user = User::query()->create(['name' => 'Senza indirizzi', 'email' => 'senza@example.com', 'password' => 'x']);
+        $customer = Customer::query()->create(['user_id' => $user->id, 'email' => 'senza@example.com', 'customer_type' => 'Privato']);
+        $customer->shipping_address->update(['address' => 'Via Orfana 3']);
+        $this->assertSame('Via Orfana 3', $customer->fresh()?->shipping_address->address);
+        app(EraseCustomerData::class)->handle($customer, $this->admin);
+        $this->assertSame(0, CustomerAddress::query()->where('address', 'Via Orfana 3')->count());
+    }
+
     public function test_a_failing_newsletter_provider_does_not_stop_the_erasure(): void
     {
         $this->mock(NewsletterProvider::class)->shouldReceive('unsubscribe')->andThrow(new \RuntimeException('down'));

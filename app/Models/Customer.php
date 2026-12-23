@@ -165,7 +165,7 @@ class Customer extends Model
 
         // Se non esiste, creala
         if (! $shipping_address) {
-            $shipping_address = $this->shipping_address()->create();
+            $shipping_address = $this->newAddress('shipping_address_id');
             $this->setRelation('shipping_address', $shipping_address);
         }
 
@@ -184,10 +184,27 @@ class Customer extends Model
 
         // Se non esiste, creala
         if (! $billing_address) {
-            $billing_address = $this->billing_address()->create();
+            $billing_address = $this->newAddress('billing_address_id');
             $this->setRelation('billing_address', $billing_address);
         }
 
         return $billing_address;
+    }
+
+    /**
+     * An address for a customer that has none, linked to them: an unlinked row
+     * would be created at every read, and no erasure could find it. Erased
+     * customers get an empty one that is never stored.
+     */
+    private function newAddress(string $column): CustomerAddress
+    {
+        if (! $this->exists || $this->erased_at !== null) {
+            return new CustomerAddress;
+        }
+        $address = CustomerAddress::query()->create();
+        static::query()->whereKey($this->getKey())->update([$column => $address->id]);
+        $this->setAttribute($column, $address->id)->syncOriginalAttribute($column);
+
+        return $address;
     }
 }
