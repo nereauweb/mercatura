@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions\Checkout;
 
+use App\Actions\Privacy\RecordConsents;
 use App\Contracts\NewsletterProvider;
 use App\Contracts\TransactionalMailer;
+use App\Enums\ConsentSource;
+use App\Enums\ConsentType;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\User;
@@ -26,6 +29,7 @@ final class RegisterCustomer
     public function __construct(
         private readonly TransactionalMailer $mailer,
         private readonly NewsletterProvider $newsletter,
+        private readonly RecordConsents $consents,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -73,6 +77,11 @@ final class RegisterCustomer
             'billing_address_id' => $billing->id,
         ]);
         FrontendDebugLog::registrazioneCliente('checkout_register:customer_created', ['user_id' => $user->id, 'customer_id' => $customer->id]);
+        $this->consents->handle(ConsentSource::CheckoutRegistration, $user->email, $user->id, [
+            ConsentType::Privacy->value => filter_var($get('consent_gdpr'), FILTER_VALIDATE_BOOLEAN),
+            ConsentType::Terms->value => filter_var($get('consent_terms'), FILTER_VALIDATE_BOOLEAN),
+            ConsentType::Newsletter->value => filter_var($get('subscribe_newsletter'), FILTER_VALIDATE_BOOLEAN),
+        ]);
         Auth::login($user);
 
         $this->mailer->reset();

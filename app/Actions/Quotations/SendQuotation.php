@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Actions\Quotations;
 
+use App\Actions\Privacy\RecordConsents;
 use App\Contracts\NewsletterProvider;
 use App\Contracts\TransactionalMailer;
+use App\Enums\ConsentSource;
+use App\Enums\ConsentType;
 use App\Models\Quotation;
 use App\Support\CaughtExceptionLogger;
 use App\Support\FrontendDebugLog;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Registers a quotation request and sends the two notifications (customer,
@@ -23,13 +27,14 @@ final class SendQuotation
     public function __construct(
         private readonly TransactionalMailer $mailer,
         private readonly NewsletterProvider $newsletter,
+        private readonly RecordConsents $consents,
     ) {}
 
     /**
      * @param  array<string, mixed>  $customer  name, surname, email, company, customer_type, activity, phone
      * @param  list<array<string, mixed>>  $products  session rows: sku, name, quantity, printing, image, color, size, notes
      */
-    public function handle(array $customer, array $products, bool $gdpr, bool $newsletter): Quotation
+    public function handle(array $customer, array $products, bool $gdpr, bool $newsletter, ConsentSource $source = ConsentSource::Quotation): Quotation
     {
         $customer = array_merge(
             array_fill_keys(self::CUSTOMER_FIELDS, ''),
@@ -46,6 +51,12 @@ final class SendQuotation
             'customer_activity' => $customer['activity'],
         ]);
         FrontendDebugLog::preventivo('store:quotation_created', ['quotation_id' => $quotation->id]);
+
+        // The address may have no account: the consent is tied to the email, and to the user when one is logged in.
+        $this->consents->handle($source, $customer['email'], Auth::id() !== null ? (int) Auth::id() : null, [
+            ConsentType::Privacy->value => $gdpr,
+            ConsentType::Newsletter->value => $newsletter,
+        ]);
 
         $items = [];
         foreach ($products as $row) {

@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Privacy\RecordConsents;
 use App\Contracts\NewsletterProvider;
 use App\Contracts\TransactionalMailer;
+use App\Enums\ConsentSource;
+use App\Enums\ConsentType;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\User;
@@ -201,6 +204,11 @@ class FrontendLoginController extends Controller
             'user_id' => $user->id,
             'customer_id' => $customer?->id,
             'newsletter_requested' => (int) ($request->subscribe_newsletter == 1),
+        ]);
+        app(RecordConsents::class)->handle(ConsentSource::Registration, $user->email, $user->id, [
+            ConsentType::Privacy->value => $request->boolean('consent_gdpr'),
+            ConsentType::Terms->value => $request->boolean('consent_terms'),
+            ConsentType::Newsletter->value => $request->boolean('subscribe_newsletter'),
         ]);
 
         if ($request->subscribe_newsletter == 1) {

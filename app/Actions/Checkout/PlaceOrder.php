@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Actions\Checkout;
 
 use App\Actions\Orders\StoreOrderItemCustomizations;
+use App\Actions\Privacy\RecordConsents;
+use App\Enums\ConsentSource;
+use App\Enums\ConsentType;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\CaughtExceptionLogger;
@@ -24,6 +27,7 @@ final class PlaceOrder
     public function __construct(
         private readonly StoreOrderItemCustomizations $customizations,
         private readonly PaymentGateways $gateways,
+        private readonly RecordConsents $consents,
     ) {}
 
     /**
@@ -84,6 +88,11 @@ final class PlaceOrder
             }
             $this->customizations->handle($orderItem, $item['line'], $artworkFiles);
         }
+        // Both checkouts let an order through only with the two boxes ticked.
+        $this->consents->handle(ConsentSource::Order, (string) $user->email, $user->id, [
+            ConsentType::Privacy->value => true,
+            ConsentType::Terms->value => true,
+        ]);
 
         return $order;
     }

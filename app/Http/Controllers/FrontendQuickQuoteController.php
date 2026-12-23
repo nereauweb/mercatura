@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Quotations\SendQuotation;
+use App\Enums\ConsentSource;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Rules\Captcha;
@@ -129,7 +130,7 @@ final class FrontendQuickQuoteController extends Controller
         $request->session()->put('quotation.consent_gdpr', '1');
         $request->session()->put('quotation.subscribe_newsletter', $request->boolean('subscribe_newsletter') ? '1' : '0');
 
-        $quotation = app(SendQuotation::class)->handle($customer, array_values($products), true, $request->boolean('subscribe_newsletter'));
+        $quotation = app(SendQuotation::class)->handle($customer, array_values($products), true, $request->boolean('subscribe_newsletter'), ConsentSource::QuickQuote);
         $request->session()->forget('quotation.products');
         FrontendDebugLog::preventivo('quick:completed', ['quotation_id' => $quotation->id, 'items_count' => count($products)]);
 

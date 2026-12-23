@@ -129,6 +129,32 @@ return [
     ],
 
     /*
+    | Personal data (docs/07_PERSONAL_DATA.md).
+    | - versions: which text a consent refers to, stored with it. Set by the
+    |   installation when it publishes or changes the notice (a date reads
+    |   well); empty = the consent is stored with no version.
+    | - consents_after_erasure: what is left of the consents of an erased
+    |   person. pseudonymise = type, version, date, form and a keyed hash of
+    |   the address; delete = nothing.
+    | - retention_months: how long each kind of data is kept, decided by the
+    |   controller. Declared here only: nothing deletes on its own yet.
+    */
+    'privacy' => [
+        'versions' => [
+            'privacy' => env('MERCATURA_PRIVACY_VERSION'),
+            'terms' => env('MERCATURA_TERMS_VERSION'),
+        ],
+        'consents_after_erasure' => env('MERCATURA_CONSENTS_AFTER_ERASURE', 'pseudonymise'),
+        'retention_months' => [
+            'accounts' => env('MERCATURA_RETENTION_ACCOUNTS'),
+            'orders' => env('MERCATURA_RETENTION_ORDERS'),
+            'quotations' => env('MERCATURA_RETENTION_QUOTATIONS'),
+            'messages' => env('MERCATURA_RETENTION_MESSAGES'),
+            'consents' => env('MERCATURA_RETENTION_CONSENTS'),
+        ],
+    ],
+
+    /*
     | Slugs of the CMS pages linked from consent checkboxes and the footer.
     */
     'legal_pages' => [

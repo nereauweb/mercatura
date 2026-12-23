@@ -28,7 +28,7 @@ return [
         'users', 'customers', 'customer_addresses',
         'orders', 'order_items', 'order_item_articles', 'order_item_customizations', 'order_item_extras',
         'quotations', 'quotations_items',
-        'messages',
+        'messages', 'consents',
         'subscriptions', 'subscription_items',
         'model_has_roles', 'model_has_permissions',
         'password_reset_tokens', 'personal_access_tokens', 'sessions',
