@@ -13,6 +13,7 @@ use App\Support\Customizations\LineJson;
 use App\Support\Customizations\LinePricer;
 use App\Support\Customizations\OrderableQuantity;
 use App\Support\FrontendDebugLog;
+use App\Support\Gtin;
 use App\Support\ProductPageData;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -160,6 +161,10 @@ class FrontendProductController extends Controller
             'sku' => $product->sku,
             'category' => $productCategory ? $productCategory->name : '',
         ];
+        // The code of the article shown; omitted when missing or wrong (never an empty or invented one).
+        if (($gtin = Gtin::clean($article->gtin)) !== null) {
+            $productStructuredData['gtin'] = $gtin;
+        }
         // Brand only from a brand record: the raw label also carries supplier placeholders ("Unbranded", "0").
         $brandName = $product->brandRecord?->name;
         if ($brandName !== null && $brandName !== '') {

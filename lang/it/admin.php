@@ -619,6 +619,7 @@ return [
         'type' => 'Tipo',
         'message' => 'Messaggio',
         'reference' => 'Riferimento',
+        'invalid_gtins' => 'Codici EAN non validi, non salvati: :count',
         'outcome' => [
             'label' => 'Esito',
             'success' => 'Riuscito',

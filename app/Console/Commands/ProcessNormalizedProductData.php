@@ -205,6 +205,7 @@ class ProcessNormalizedProductData extends ImportCommand
                             ->first();
 
                         $update_data = [
+                            'gtin' => $normalized_variant->getAttribute('gtin'),
                             'stock' => $normalized_variant->stock,
                             'next_stock_date' => $normalized_variant->next_stock_date,
                             'next_stock_quantity' => $normalized_variant->next_stock_quantity,
@@ -297,6 +298,7 @@ class ProcessNormalizedProductData extends ImportCommand
                                 'source' => $normalized_product->source,
                                 'source_sku' => $normalized_variant->source_id,
                                 'sku' => $normalized_variant->source_id,
+                                'gtin' => $normalized_variant->getAttribute('gtin'),
                                 'stock' => $normalized_variant->stock,
                                 'isSale' => $normalized_variant->sale ? 1 : 0,  // Copy sale status from normalized variant
                                 'next_stock_date' => $normalized_variant->next_stock_date,
@@ -310,6 +312,7 @@ class ProcessNormalizedProductData extends ImportCommand
                         } else {
                             // AGGIORNA variante esistente - Imposta come attiva
                             $update_data = [
+                                'gtin' => $normalized_variant->getAttribute('gtin'),
                                 'stock' => $normalized_variant->stock,
                                 'next_stock_date' => $normalized_variant->next_stock_date,
                                 'next_stock_quantity' => $normalized_variant->next_stock_quantity,

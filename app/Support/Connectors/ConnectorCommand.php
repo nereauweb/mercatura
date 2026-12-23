@@ -6,6 +6,7 @@ namespace App\Support\Connectors;
 
 use App\Models\Customizations\Customization;
 use App\Models\ImportLog;
+use App\Support\Gtin;
 use App\Support\ImportConnectors;
 use Illuminate\Console\Command;
 use RuntimeException;
@@ -109,6 +110,31 @@ abstract class ConnectorCommand extends Command
     {
         $outcome = ImportOutcome::of($this->import_id, (string) $this->context);
         $this->db_log('end', $outcome->message($message), $outcome->type());
+    }
+
+    /** Codes refused by gtin() so far in this command. */
+    protected int $invalidGtins = 0;
+
+    /**
+     * The supplier's EAN of an article, ready for normalized_products_variants.gtin:
+     * a code with a wrong length or check digit is not stored, and is counted.
+     */
+    protected function gtin(?string $code): ?string
+    {
+        $gtin = Gtin::clean($code);
+        if ($gtin === null && trim((string) $code) !== '') {
+            $this->invalidGtins++;
+        }
+
+        return $gtin;
+    }
+
+    /** One log row with the codes refused, when there are any. */
+    protected function logInvalidGtins(): void
+    {
+        if ($this->invalidGtins > 0) {
+            $this->db_log('gtin', __('admin.imports.invalid_gtins', ['count' => $this->invalidGtins]), 'warn');
+        }
     }
 
     protected function value_or_null($value = '')

@@ -13,6 +13,7 @@ class NormalizedProductVariant extends Model
     protected $fillable = [
         'product_id',
         'source_id',
+        'gtin',
         'name',
         'short_description',
         'full_description',

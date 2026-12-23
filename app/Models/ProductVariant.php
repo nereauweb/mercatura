@@ -80,6 +80,7 @@ class ProductVariant extends Model implements HasMedia
         'next_stock_quantity',
         'source',
         'source_sku',
+        'gtin', // EAN/UPC, valid codes only (App\Support\Gtin)
     ];
 
     /** Fallback size id ("one size") when a variant is saved without one; see mercatura.catalog.one_size_id. */
