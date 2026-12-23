@@ -155,6 +155,10 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/messaggi/{id}', [FrontendContactsController::class, 'show'])->name('frontend.contacts.show');
 
     // Report attachments for the panel (docs/06_USER_REPORTS.md §4): MessagePolicy decides, always a download.
+    Route::get('/admin/clienti/{customer}/esporta-dati', Admin\CustomerDataExportController::class)
+        ->whereNumber('customer')
+        ->middleware('throttle:20,1')
+        ->name('admin.customers.export');
     Route::get('/admin/allegati-messaggi/{media}', Admin\MessageAttachmentController::class)
         ->whereNumber('media')
         ->name('admin.messages.attachment');

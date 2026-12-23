@@ -5,9 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property \Illuminate\Support\Carbon|null $erased_at
+ */
 class Customer extends Model
 {
     protected $table = 'customers';
+
+    /** erased_at: the row only keeps what the invoices of its orders need (App\Actions\Privacy\EraseCustomerData). */
+    protected $casts = ['erased_at' => 'datetime'];
 
     protected $fillable = [
         'user_id',

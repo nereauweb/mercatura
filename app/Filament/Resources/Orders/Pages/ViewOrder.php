@@ -81,7 +81,8 @@ final class ViewOrder extends ViewRecord
             ->label(__('admin.order.actions.resend'))
             ->icon(Heroicon::OutlinedEnvelope)
             ->color('gray')
-            ->visible(fn (): bool => $this->canManage())
+            // The order of an erased customer has nobody to write to.
+            ->visible(fn (Order $record): bool => $this->canManage() && filled($record->customer->getAttribute('email')))
             ->requiresConfirmation()
             ->modalDescription(__('admin.order.actions.resend_confirm'))
             ->action(function (Order $record): void {

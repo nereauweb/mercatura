@@ -25,9 +25,21 @@ final class CustomerPolicy
         return false;
     }
 
+    /** An erased customer is only the heading of old invoices: nothing left to edit. */
     public function update(User $user, Customer $customer): bool
     {
-        return $user->can('orders.manage');
+        return $user->can('orders.manage') && $customer->erased_at === null;
+    }
+
+    public function exportData(User $user, Customer $customer): bool
+    {
+        return $user->hasRole('admin') && $user->can('orders.manage');
+    }
+
+    /** Not to be undone: the admin role, not only the permission on orders. */
+    public function eraseData(User $user, Customer $customer): bool
+    {
+        return $user->hasRole('admin') && $user->can('orders.manage');
     }
 
     public function delete(User $user, Customer $customer): bool

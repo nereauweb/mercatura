@@ -161,6 +161,10 @@ class Order extends Model implements HasMedia
 
     public function send_notification($action, $to)
     {
+        // A customer erased from the archive has no address left: only the shop's own notices leave.
+        if ($to !== 'admin' && blank($this->customer->getAttribute('email'))) {
+            return false;
+        }
         $mailer = app(TransactionalMailer::class);
         $mailer->attribute('customer_company', $this->customer->company);
         $mailer->attribute('customer_name', $this->customer->name);

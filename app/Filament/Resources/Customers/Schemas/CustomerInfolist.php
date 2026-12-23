@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Customers\Schemas;
 
+use App\Models\Customer;
 use App\Models\CustomerAddress;
+use App\Support\Privacy\DataSubject;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -16,6 +20,8 @@ final class CustomerInfolist
         return $schema
             ->columns(2)
             ->components([
+                TextEntry::make('erased_at')->label(__('admin.privacy.erased_at'))->helperText(__('admin.privacy.erased_hint'))->dateTime('d/m/Y H:i')->badge()->color('warning')
+                    ->columnSpanFull()->visible(fn (Customer $record): bool => $record->erased_at !== null),
                 Section::make(__('admin.customer.sections.identity'))
                     ->columns(2)
                     ->components([
@@ -45,6 +51,7 @@ final class CustomerInfolist
                             ->state(fn ($record): string => self::formatAddress($record->billing_address))->placeholder('-'),
                     ]),
                 Section::make(__('admin.customer.shipping_address'))
+                    ->visible(fn (Customer $record): bool => $record->erased_at === null)
                     ->components([
                         TextEntry::make('shipping_address_text')->hiddenLabel()
                             ->state(fn ($record): string => self::formatAddress($record->shipping_address))->placeholder('-'),
@@ -55,6 +62,21 @@ final class CustomerInfolist
                     ->components([
                         TextEntry::make('shared_notes')->label(__('admin.customer.shared_notes'))->placeholder('-'),
                         TextEntry::make('internal_notes')->label(__('admin.customer.internal_notes'))->placeholder('-'),
+                    ]),
+                Section::make(__('admin.privacy.consents'))
+                    ->columnSpanFull()->collapsed()
+                    ->visible(fn (Customer $record): bool => $record->erased_at === null)
+                    ->components([
+                        RepeatableEntry::make('consents')->hiddenLabel()->contained(false)->placeholder(__('admin.privacy.no_consents'))
+                            ->state(fn (Customer $record) => DataSubject::of($record)->consents()->latest('accepted_at')->latest('id')->limit(50)->get())
+                            ->table([
+                                TableColumn::make(__('admin.privacy.fields.type')), TableColumn::make(__('admin.privacy.fields.version')), TableColumn::make(__('admin.privacy.fields.source')),
+                                TableColumn::make(__('admin.privacy.fields.accepted_at')), TableColumn::make(__('admin.privacy.fields.ip')),
+                            ])
+                            ->schema([
+                                TextEntry::make('type'), TextEntry::make('version')->placeholder(__('admin.privacy.no_version')), TextEntry::make('source'),
+                                TextEntry::make('accepted_at')->dateTime('d/m/Y H:i'), TextEntry::make('ip')->placeholder('-'),
+                            ]),
                     ]),
             ]);
     }

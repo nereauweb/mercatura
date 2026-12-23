@@ -57,19 +57,22 @@ final class TransitionOrder
                 $order->status = OrderStatus::Paid->value;
                 $order->save();
             }
-            $order->send_notification('payed', 'user');
-            $sent[] = 'payed';
+            if ($order->send_notification('payed', 'user')) {
+                $sent[] = 'payed';
+            }
             $genericUpdate = false;
         }
         if ((string) $order->tracking_code !== (string) $originalTracking) {
-            $order->send_notification('sent', 'user');
-            $sent[] = 'sent';
+            if ($order->send_notification('sent', 'user')) {
+                $sent[] = 'sent';
+            }
             $genericUpdate = false;
         }
         if ($genericUpdate && $order->status !== $originalStatus) {
             $action = $order->status === OrderStatus::Cancelled->value ? 'cancelled' : 'updated';
-            $order->send_notification($action, 'user');
-            $sent[] = $action;
+            if ($order->send_notification($action, 'user')) {
+                $sent[] = $action;
+            }
         }
 
         return $sent;
