@@ -23,8 +23,9 @@ Checklist for a new installation:
    instance. Seed **before** the first supplier import: empty `normalized_tiers_rules`
    makes the catalog write a single quantity-1 price (usually at cost). CoreSeeder is
    insert-if-empty, so later admin edits of Sistema → Regole di prezzo are kept.
-3. `php artisan storage:link`, then create the first admin user and give it the
-   `admin` role (tinker: `User::create([...])->assignRole('admin')`).
+3. `php artisan storage:link`, then create the first admin account with
+   `php artisan mercatura:admin-create {email} "{name}"`: it generates the
+   password and prints it once (never logged, never an argument).
 4. Build assets (`npm ci && npm run build`) on the host or in CI and ship
    `public/build`. Filament's own assets are published by `composer install`
    (`filament:upgrade` post-autoload script) into `public/{css,js,fonts}/filament`.
