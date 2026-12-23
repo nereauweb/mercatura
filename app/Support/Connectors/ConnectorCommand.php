@@ -78,6 +78,39 @@ abstract class ConnectorCommand extends Command
         return true;
     }
 
+    /**
+     * A supplier file that could not be downloaded: the command goes on with the
+     * data it already has, dated $usedFrom (Unix time; null when there is none),
+     * and the run closes as a warning (ImportOutcome).
+     */
+    protected function downloadFailed(string $file, ?int $usedFrom, string $reason): void
+    {
+        $this->db_log(
+            ImportOutcome::EVENT_DOWNLOAD_FAILED,
+            $reason,
+            'error',
+            'datafeed',
+            mb_substr($file, 0, 32),
+            $usedFrom !== null ? \Illuminate\Support\Carbon::createFromTimestamp($usedFrom, (string) config('app.timezone'))->format('Y-m-d H:i:s') : null,
+        );
+    }
+
+    /** Why a download failed, without the URL: "HTTP 401", or the kind of connection error. */
+    protected function downloadFailureReason(\Throwable $e): string
+    {
+        return match (true) {
+            $e instanceof \Illuminate\Http\Client\RequestException => 'HTTP '.$e->response->status(),
+            default => class_basename($e),
+        };
+    }
+
+    /** The command's closing row: a warning when one of its own downloads failed. */
+    protected function logEnd(string $message): void
+    {
+        $outcome = ImportOutcome::of($this->import_id, (string) $this->context);
+        $this->db_log('end', $outcome->message($message), $outcome->type());
+    }
+
     protected function value_or_null($value = '')
     {
         return $value != '' ? $value : null;

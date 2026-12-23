@@ -2,8 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Contracts\MessageForwarder;
 use App\Models\ImportLog;
 use App\Support\CaughtExceptionLogger;
+use App\Support\Connectors\ImportOutcome;
 use App\Support\ImportConnectors;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -91,6 +93,16 @@ abstract class ImportJob implements ShouldQueue
                 break;
             default:
                 Log::info($logMessage);
+        }
+    }
+
+    /** Closes the run: a warning, reported once, when a supplier download failed in any of its stages. */
+    protected function logRunEnd(string $message): void
+    {
+        $outcome = ImportOutcome::of($this->import_id);
+        $this->db_log('end', $outcome->message($message), $outcome->type());
+        if (($report = $outcome->report(app(MessageForwarder::class))) !== null) {
+            $this->db_log('report', $report, 'info');
         }
     }
 

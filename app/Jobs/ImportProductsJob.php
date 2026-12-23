@@ -78,11 +78,9 @@ class ImportProductsJob extends ImportJob
 
             $time_elapsed_secs = microtime(true) - $start;
 
-            $this->db_log(
-                'end',
+            $this->logRunEnd(
                 'Processo di import prodotti (job) finito alle '.date('H:i').' del '.date('d/m/Y').
-                ', durata totale: '.round($time_elapsed_secs / 60, 2).' minuti ('.round($time_elapsed_secs / 60 / 60, 2).' h)',
-                'success'
+                ', durata totale: '.round($time_elapsed_secs / 60, 2).' minuti ('.round($time_elapsed_secs / 60 / 60, 2).' h)'
             );
 
         } catch (\Exception $e) {

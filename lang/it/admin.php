@@ -542,6 +542,20 @@ return [
         'type' => 'Tipo',
         'message' => 'Messaggio',
         'reference' => 'Riferimento',
+        'outcome' => [
+            'label' => 'Esito',
+            'success' => 'Riuscito',
+            'warn' => 'Con avvisi',
+            'error' => 'Fallito',
+            'degraded' => 'ATTENZIONE: :count file del fornitore non scaricati, usati i dati precedenti: :files',
+            'file' => ':file (:reason, dati del :date)',
+            'file_without_data' => ':file (:reason, nessun dato precedente)',
+            'not_reported' => 'Download falliti non segnalati: nessun canale di inoltro attivo',
+            'reported' => 'Download falliti segnalati a :target (:reference)',
+            'report_failed' => 'Segnalazione dei download falliti non riuscita, vedi laravel.log',
+            'report_title' => 'Import del :date: :count file del fornitore non scaricati',
+            'report_body' => "L'import è terminato usando i dati precedenti al posto di questi file:\n\n:files\n\nPrezzi, giacenze e schede di questi file non sono aggiornati finché il download non riesce.",
+        ],
     ],
 
     'dashboard' => [

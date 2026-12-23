@@ -507,6 +507,12 @@ prices, attributes, media, categories).
   running the stages, and every connector command copies those flags in
   `initialize()`: this is how `--process-customization-data=true` reaches
   `import:PFv3`, which stores the PF print feeds only under that flag.
+- **Failed downloads.** A feed that cannot be downloaded does not stop the
+  import: the command calls `ConnectorCommand::downloadFailed()` with the
+  file and the date of the data it goes on with, and closes with `logEnd()`.
+  `App\Support\Connectors\ImportOutcome` then closes the whole run as a
+  warning naming the files, and sends one report per run through the
+  installation's `MessageForwarder` (file names and dates only, never the URL).
 - **Switching on.** The package's own `connector-<key>.enabled` (env
   `MERCATURA_CONNECTOR_<KEY>=true`), overridable by
   `mercatura.features.connectors.<key>`; the core config names no supplier.

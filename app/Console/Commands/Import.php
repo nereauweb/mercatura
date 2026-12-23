@@ -92,7 +92,7 @@ class Import extends ImportCommand
             ImportStageCompleted::dispatch((int) $this->import_id, ImportConnector::STAGE_CUSTOMIZATIONS);
         }
         $time_elapsed_secs = microtime(true) - $start;
-        $this->db_log('end', 'Processo di import finito alle '.date('H:i').' del '.date('d/m/Y').', durata totale: '.round($time_elapsed_secs / 60, 2).' minuti ('.round($time_elapsed_secs / 60 / 60, 2).' h)', 'success');
+        $this->logRunEnd('Processo di import finito alle '.date('H:i').' del '.date('d/m/Y').', durata totale: '.round($time_elapsed_secs / 60, 2).' minuti ('.round($time_elapsed_secs / 60 / 60, 2).' h)');
         $this->call('app:GenerateSitemap');
 
     }
