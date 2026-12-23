@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Categories\RelationManagers;
 
+use App\Enums\CategoryOrigin;
 use App\Filament\Resources\Products\ProductResource;
 use App\Models\Product;
 use App\Support\CatalogCache;
@@ -36,6 +37,8 @@ final class ProductsRelationManager extends RelationManager
                     ->getStateUsing(fn (Product $record): ?string => $record->cover_url ? url($record->cover_url) : null),
                 TextColumn::make('sku')->label(__('admin.catalog.sku'))->searchable(),
                 TextColumn::make('name')->label(__('admin.catalog.name'))->searchable()->limit(60),
+                TextColumn::make('origin')->label(__('admin.catalog.category_origin.label'))->badge()
+                    ->getStateUsing(fn (Product $record): ?CategoryOrigin => CategoryOrigin::tryFrom((string) ($record->getAttribute('pivot_origin') ?? $record->getRelationValue('pivot')?->getRawOriginal('origin')))),
                 IconColumn::make('active')->label(__('admin.catalog.active'))->boolean(),
             ])
             ->recordActions([

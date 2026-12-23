@@ -16,6 +16,7 @@ class CategoryImportAlias extends Model
         'category_ref',
     ];
 
+    /** @return BelongsTo<Category, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');

@@ -532,6 +532,11 @@ prices, attributes, media, categories).
   unless locked. Connectors create and update customizations through
   `ConnectorCommand::upsertCustomization()` and prune through the
   `importable()` scope, so the protection holds without per-connector code.
+- **Category assignments.** `category_product.origin` is `import` (from the
+  supplier's alias) or `manual` (product form, bulk action; the default for
+  code that does not say). "Aggiorna categorie" replaces only `import` rows,
+  and only when the alias gives a category; a product with a `manual` row is
+  left as it is (`SyncImportedCategories`).
 - **Schema.** Raw supplier tables are created by the package migrations
   (guarded with `hasTable` for installations migrated from the monolith);
   the core schema dump holds no raw table. The normalized `source` columns

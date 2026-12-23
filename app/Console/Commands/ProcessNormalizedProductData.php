@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Catalog\SyncImportedCategories;
 use App\Models\CategoryImportAlias;
 use App\Models\ImportData\NormalizedProduct;
 use App\Models\Product;
@@ -115,11 +116,9 @@ class ProcessNormalizedProductData extends ImportCommand
             $this->line('Prodotto '.($product_created ? 'creato' : 'aggiornato'));
 
             // ===== SEZIONE 2: GESTIONE CATEGORIE =====
-            if ($this->update_categories) {
-                $product->categories()->detach();
-            }
-            // Solo se il prodotto non ha ancora categorie assegnate
-            if ($product->categories()->count() == 0) {
+            // Solo se il prodotto non ha ancora categorie, o ha solo quelle date dall'import e il flag chiede di
+            // aggiornarle. Nulla viene staccato prima di avere la categoria nuova: senza, resta quella attuale.
+            if (SyncImportedCategories::appliesTo($product, (bool) $this->update_categories)) {
                 if (! $normalized_product->category || ! $normalized_product->parent_category) {
                     // Errore: dati categoria mancanti nel prodotto normalizzato
                     $this->db_log('Categoria prodotto', "Dati categoria mancanti all'origine", 'error', 'product', $product->id, $product->source_sku);
@@ -141,10 +140,7 @@ class ProcessNormalizedProductData extends ImportCommand
                     } else {
                         if ($category_alias->category) {
                             // Alias trovato e mappato - Assegna categoria e categoria padre
-                            $product->categories()->sync([
-                                $category_alias->category_id,
-                                $category_alias->category->parent_id,
-                            ]);
+                            app(SyncImportedCategories::class)->handle($product, $category_alias->category);
                         } else {
                             // Alias trovato ma non mappato a categoria destinazione
                             $this->db_log('Categoria prodotto', 'Alias categoria ['.$normalized_product->source.'] '.$normalized_product->parent_category.'>'.$normalized_product->category.' non mappata per il prodotto '.$normalized_product->source_id, 'warn', 'product', $product->id, $product->source_sku);

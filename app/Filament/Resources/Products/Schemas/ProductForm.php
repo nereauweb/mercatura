@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Enums\CategoryOrigin;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductSize;
 use Filament\Forms\Components\CheckboxList;
@@ -15,6 +17,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
@@ -48,6 +51,9 @@ final class ProductForm
                             ->visible(fn (string $operation): bool => $operation === 'edit'),
                     ]),
                     Tab::make(__('admin.catalog.tabs.categories'))->schema([
+                        TextEntry::make('category_origins')->label(__('admin.catalog.category_origin.current'))->helperText(__('admin.catalog.category_origin.hint'))
+                            ->visible(fn (string $operation): bool => $operation === 'edit')
+                            ->state(fn (?Product $record): array => self::categoryOrigins($record))->badge()->color('gray')->placeholder('-'),
                         CheckboxList::make('category_ids')->hiddenLabel()
                             ->options(fn (): array => self::categoryOptions())
                             ->columns(2)->searchable()->bulkToggleable(),
@@ -69,6 +75,21 @@ final class ProductForm
                     Tab::make(__('admin.catalog.tabs.seo'))->columns(2)->schema(self::seoFields()),
                 ]),
             ]);
+    }
+
+    /** @return list<string> "Category (origin)" of the product's current categories. */
+    private static function categoryOrigins(?Product $product): array
+    {
+        if ($product === null) {
+            return [];
+        }
+
+        return array_values($product->categories()->orderBy('categories.parent_id')->orderBy('categories.position')->get()
+            ->map(function (Category $category): string {
+                $origin = CategoryOrigin::tryFrom((string) $category->getRelationValue('pivot')?->getRawOriginal('origin'));
+
+                return $category->name.' ('.mb_strtolower($origin?->getLabel() ?? '-').')';
+            })->all());
     }
 
     /** @return array<int, string> "Parent › Child" for every child category, roots without children listed alone. */

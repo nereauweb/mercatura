@@ -97,7 +97,7 @@ final class Imports extends Page
                     Toggle::make('update_live')->label(__('admin.imports.flags.update_live'))->default(true),
                     Toggle::make('process_product_data')->label(__('admin.imports.flags.process_product_data'))->default(true),
                     Toggle::make('full_products_update')->label(__('admin.imports.flags.full_products_update')),
-                    Toggle::make('update_categories')->label(__('admin.imports.flags.update_categories')),
+                    Toggle::make('update_categories')->label(__('admin.imports.flags.update_categories'))->helperText(__('admin.imports.flags.update_categories_hint')),
                 ])
                 ->action(function (array $data): void {
                     ImportProductsJob::dispatch([

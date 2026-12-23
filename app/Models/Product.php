@@ -227,9 +227,10 @@ class Product extends Model
 
     /* CATEGORIES */
 
+    /** @return BelongsToMany<Category, $this, ProductCategory> */
     public function categories(): BelongsToMany
     {
-        return $this->belongsToMany(Category::class)->using(ProductCategory::class);
+        return $this->belongsToMany(Category::class)->using(ProductCategory::class)->withPivot('origin');
     }
 
     public function breadcrumb_categories()

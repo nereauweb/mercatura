@@ -88,13 +88,13 @@ class Category extends Model
     /** @return BelongsToMany<Product, $this, ProductCategory> */
     public function products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class)->using(ProductCategory::class)->where('products.active', 1);
+        return $this->belongsToMany(Product::class)->using(ProductCategory::class)->withPivot('origin')->where('products.active', 1);
     }
 
     /** @return BelongsToMany<Product, $this, ProductCategory> */
     public function ordered_products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class)->using(ProductCategory::class)->where('products.active', 1)->orderBy('category_product.position');
+        return $this->belongsToMany(Product::class)->using(ProductCategory::class)->withPivot('origin')->where('products.active', 1)->orderBy('category_product.position');
     }
 
     public function slug()

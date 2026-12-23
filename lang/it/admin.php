@@ -262,6 +262,13 @@ return [
     ],
 
     'catalog' => [
+        'category_origin' => [
+            'label' => 'Origine',
+            'current' => 'Categorie attuali e origine',
+            'hint' => 'Le categorie date dall\'import seguono l\'alias del fornitore quando si usa «Aggiorna categorie». Se le cambi qui diventano manuali e gli import non le toccano più.',
+            'import' => 'Import',
+            'manual' => 'Manuale',
+        ],
         'family' => 'Famiglia',
         'families' => 'Famiglie',
         'quote_only' => 'Solo su preventivo',
@@ -520,6 +527,7 @@ return [
             'process_product_data' => 'Processa dati prodotti',
             'full_products_update' => 'Forza aggiornamento completo prodotti',
             'update_categories' => 'Aggiorna categorie',
+            'update_categories_hint' => 'Riassegna secondo gli alias i soli prodotti con categorie date dall\'import. Quelli con una categoria manuale non cambiano; dove l\'alias non è abbinato resta la categoria attuale.',
             'process_print_data' => 'Processa dati di stampa',
         ],
         'restart_queue' => 'Riavvia worker',
