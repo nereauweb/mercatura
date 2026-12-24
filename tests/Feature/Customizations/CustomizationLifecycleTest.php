@@ -72,6 +72,8 @@ class CustomizationLifecycleTest extends TestCase
         $this->ownConnector();
         $f = CustomizationFixture::create();
         config(['mercatura.customizations.missing_days' => 3, 'mercatura.customizations.cleanup_days' => 90]);
+        // The supplier's customizations were imported today: the days are counted from here.
+        \App\Models\ImportLog::query()->create(['import_id' => 'x', 'context' => 'test', 'type' => 'success', 'event' => \App\Support\Connectors\ImportOutcome::EVENT_CUSTOMIZATIONS_IMPORTED, 'message' => 'x', 'ref_type' => 'connector', 'ref' => 'own']);
         Customization::query()->whereKey($f->screenA->id)->update(['last_seen_at' => now()->subDays(10)]);
         Customization::query()->whereKey($f->embroideryA->id)->update(['last_seen_at' => now()->subDays(1)]);
         Customization::query()->whereKey($f->screenB->id)->update(['last_seen_at' => now()->subDays(10), 'locked' => true]);

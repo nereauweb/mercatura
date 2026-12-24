@@ -2,10 +2,10 @@
 
 namespace App\Jobs;
 
-use App\Contracts\MessageForwarder;
+use App\Contracts\ImportConnector;
 use App\Models\ImportLog;
 use App\Support\CaughtExceptionLogger;
-use App\Support\Connectors\ImportOutcome;
+use App\Support\Connectors\ConcludesImportRuns;
 use App\Support\ImportConnectors;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 
 abstract class ImportJob implements ShouldQueue
 {
+    use ConcludesImportRuns;
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /**
@@ -96,16 +97,6 @@ abstract class ImportJob implements ShouldQueue
         }
     }
 
-    /** Closes the run: a warning, reported once, when a supplier download failed in any of its stages. */
-    protected function logRunEnd(string $message): void
-    {
-        $outcome = ImportOutcome::of($this->import_id);
-        $this->db_log('end', $outcome->message($message), $outcome->type());
-        if (($report = $outcome->report(app(MessageForwarder::class))) !== null) {
-            $this->db_log('report', $report, 'info');
-        }
-    }
-
     /**
      * Utility method to return value or null
      */
@@ -157,18 +148,22 @@ abstract class ImportJob implements ShouldQueue
                 continue;
             }
             foreach ($connector->commands($stage) as $command) {
-                $this->callCommand($command, ['import_id' => $this->import_id]);
+                if (! $this->callCommand($command, ['import_id' => $this->import_id])) {
+                    $this->failedConnectors[$connector->key()] = true;
+                }
+            }
+            if ($stage === ImportConnector::STAGE_CUSTOMIZATIONS) {
+                $this->recordCustomizations($connector);
             }
         }
     }
 
+    /** Runs an artisan command; false when it ended with an error code (an exception stops the run). */
     protected function callCommand($command, $parameters = [])
     {
         try {
             // NullOutput: Artisan::call would otherwise keep every line of every stage command in memory for the whole run.
-            Artisan::call($command, $parameters, new \Symfony\Component\Console\Output\NullOutput);
-
-            return true;
+            return Artisan::call($command, $parameters, new \Symfony\Component\Console\Output\NullOutput) === 0;
         } catch (\Exception $e) {
             CaughtExceptionLogger::error('ImportJob::callCommand failed', $e, ['command' => $command]);
             $this->db_log('error', "Errore nell'esecuzione del comando {$command}: ".$e->getMessage(), 'error');

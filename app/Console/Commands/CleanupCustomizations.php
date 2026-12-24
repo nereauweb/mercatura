@@ -9,19 +9,28 @@ use App\Models\Customizations\CustomizationArea;
 use App\Models\Customizations\CustomizationOption;
 use App\Models\Customizations\CustomizationTier;
 use App\Support\Connectors\CustomizationPipeline;
-use Carbon\Carbon;
+use App\Support\Connectors\ImportOutcome;
+use App\Support\ImportConnectors;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * After a customizations import: drop the customizations of live pipelines
- * that the import did not touch for `--days` (default from config, 90) (the supplier no longer offers
- * them; the foreign keys cascade to areas, options and tiers), then any
- * orphaned child rows. Runs in chunks.
+ * After a customizations import: switch off the customizations of live
+ * pipelines the supplier stopped listing, drop those not listed for `--days`
+ * (default from config, 90; the foreign keys cascade to areas, options and
+ * tiers), then any orphaned child rows. Runs in chunks.
+ *
+ * Both periods are counted, supplier by supplier, back from its last
+ * customizations import made on fresh files (ImportOutcome), not from today:
+ * a row is missing only if an import that should have listed it did not. A
+ * supplier left out of the run, refused at download or never recorded has
+ * nothing switched off and nothing deleted.
  */
 final class CleanupCustomizations extends Command
 {
-    protected $signature = 'cleanup:customizations {--days= : Retention in days since the last import touch (default: mercatura.customizations.cleanup_days)} {--dry-run : Report without deleting}';
+    protected $signature = 'cleanup:customizations {--days= : Retention in days before the supplier\'s last import (default: mercatura.customizations.cleanup_days)} {--dry-run : Report without deleting}';
 
     protected $description = 'Delete customizations no import has touched for the retention period, and orphaned child rows';
 
@@ -29,15 +38,14 @@ final class CleanupCustomizations extends Command
     {
         $days = $this->option('days') !== null ? (int) $this->option('days') : (int) config('mercatura.customizations.cleanup_days', 90);
         $dryRun = (bool) $this->option('dry-run');
-        $cutoff = Carbon::now()->subDays($days);
-        $this->info(sprintf('Customizations cleanup: retention %d days (before %s), %s', $days, $cutoff->format('Y-m-d H:i:s'), $dryRun ? 'dry run' : 'live'));
+        $this->info(sprintf('Customizations cleanup: retention %d days, %s', $days, $dryRun ? 'dry run' : 'live'));
 
-        $this->reconcile($dryRun);
+        $imports = $this->lastImports();
+        $this->reconcile($imports, $dryRun);
 
         // Only what an import may delete: unlocked rows of connector sources, live pipelines,
         // not listed by the source for the retention period (0 = never delete).
-        $stale = CustomizationPipeline::apply(Customization::query()->importable(), false)
-            ->where(fn ($q) => $q->where('last_seen_at', '<', $cutoff)->orWhere(fn ($q2) => $q2->whereNull('last_seen_at')->where('updated_at', '<', $cutoff)));
+        $stale = $this->notListedSince($this->importable(), $imports, $days);
         $count = $days > 0 ? (clone $stale)->count() : 0;
         $this->line("Stale customizations: {$count}");
         if ($count > 0 && ! $dryRun) {
@@ -65,19 +73,67 @@ final class CleanupCustomizations extends Command
     }
 
     /**
+     * The last import of fresh customizations of each registered supplier.
+     *
+     * @return list<array{sources: list<string>, at: Carbon}>
+     */
+    private function lastImports(): array
+    {
+        $imports = [];
+        foreach (app(ImportConnectors::class)->all() as $connector) {
+            $at = ImportOutcome::lastCustomizationsImport($connector->key());
+            $this->line($connector->label().': '.($at !== null ? 'last customizations import on fresh files '.$at->format('Y-m-d H:i:s') : 'no customizations import on fresh files recorded, left as it is'));
+            if ($at !== null) {
+                $imports[] = ['sources' => $connector->sourceValues(), 'at' => $at];
+            }
+        }
+
+        return $imports;
+    }
+
+    /** @return Builder<Customization> */
+    private function importable(): Builder
+    {
+        return CustomizationPipeline::apply(Customization::query()->importable(), false);
+    }
+
+    /**
+     * Rows last listed more than $days before their own supplier's last import.
+     *
+     * @param  Builder<Customization>  $query
+     * @param  list<array{sources: list<string>, at: Carbon}>  $imports
+     * @return Builder<Customization>
+     */
+    private function notListedSince(Builder $query, array $imports, int $days): Builder
+    {
+        return $query->where(function (Builder $any) use ($imports, $days): void {
+            $any->whereRaw('0 = 1');
+            foreach ($imports as ['sources' => $sources, 'at' => $at]) {
+                $cutoff = $at->copy()->subDays($days);
+                $any->orWhere(fn (Builder $q) => $q->whereIn('source', $sources)
+                    ->where(fn (Builder $seen) => $seen->where('last_seen_at', '<', $cutoff)->orWhere(fn (Builder $never) => $never->whereNull('last_seen_at')->where('updated_at', '<', $cutoff))));
+            }
+        });
+    }
+
+    /**
      * Lifecycle (docs/03_CUSTOMIZATIONS.md §7): a live-pipeline row the source
      * stopped listing for missing_days is switched off; one listed again is
      * switched back on. Manual and locked rows are never touched.
+     *
+     * @param  list<array{sources: list<string>, at: Carbon}>  $imports
      */
-    private function reconcile(bool $dryRun): void
+    private function reconcile(array $imports, bool $dryRun): void
     {
         $missingDays = (int) config('mercatura.customizations.missing_days', 3);
-        $seenCutoff = Carbon::now()->subDays($missingDays);
-        $importable = fn () => CustomizationPipeline::apply(Customization::query()->importable(), false);
 
-        $toDeactivate = $importable()->where('active', true)
-            ->where(fn ($q) => $q->where('last_seen_at', '<', $seenCutoff)->orWhere(fn ($q2) => $q2->whereNull('last_seen_at')->where('updated_at', '<', $seenCutoff)));
-        $toReactivate = $importable()->where('active', false)->where('last_seen_at', '>=', $seenCutoff);
+        $toDeactivate = $this->notListedSince($this->importable()->where('active', true), $imports, $missingDays);
+        $toReactivate = $this->importable()->where('active', false)->where(function (Builder $any) use ($imports, $missingDays): void {
+            $any->whereRaw('0 = 1');
+            foreach ($imports as ['sources' => $sources, 'at' => $at]) {
+                $any->orWhere(fn (Builder $q) => $q->whereIn('source', $sources)->where('last_seen_at', '>=', $at->copy()->subDays($missingDays)));
+            }
+        });
 
         $deactivate = (clone $toDeactivate)->count();
         $reactivate = (clone $toReactivate)->count();

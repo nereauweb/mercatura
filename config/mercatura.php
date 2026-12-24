@@ -192,7 +192,8 @@ return [
     | Customizations (docs/03_CUSTOMIZATIONS.md §7). missing_days: a customization
     | of a live pipeline that the source stopped listing for this many days is
     | deactivated by cleanup:customizations (run after every customizations
-    | import) and reactivated when it reappears; cleanup_days: after this many
+    | import) and reactivated when it reappears, the days being counted from
+    | that supplier's last import on fresh files; cleanup_days: after this many
     | days without being listed it is deleted (0 = never).
     */
     'customizations' => [

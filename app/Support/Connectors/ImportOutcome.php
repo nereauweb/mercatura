@@ -27,6 +27,12 @@ final class ImportOutcome
 {
     public const EVENT_DOWNLOAD_FAILED = 'download_failed';
 
+    /** One row per supplier whose customizations were imported from files downloaded in the same run. */
+    public const EVENT_CUSTOMIZATIONS_IMPORTED = 'customizations_imported';
+
+    /** import_logs.ref_type of a failed download: the connector it belongs to follows. */
+    public const REF_DATAFEED = 'datafeed:';
+
     /** @param  Collection<int, ImportLog>  $failures */
     private function __construct(private readonly int|string|null $importId, private readonly Collection $failures) {}
 
@@ -38,6 +44,21 @@ final class ImportOutcome
             ->where('event', self::EVENT_DOWNLOAD_FAILED)
             ->when($context !== null, fn ($q) => $q->where('context', $context))
             ->orderBy('id')->get());
+    }
+
+    /** Whether a download of this supplier failed in the run. */
+    public static function connectorDegraded(int|string|null $importId, string $connector): bool
+    {
+        return ImportLog::query()->where('import_id', (string) $importId)->where('event', self::EVENT_DOWNLOAD_FAILED)
+            ->where('ref_type', mb_substr(self::REF_DATAFEED.$connector, 0, 32))->exists();
+    }
+
+    /** When the supplier's customizations were last imported from fresh files; null when never recorded. */
+    public static function lastCustomizationsImport(string $connector): ?Carbon
+    {
+        $at = ImportLog::query()->where('event', self::EVENT_CUSTOMIZATIONS_IMPORTED)->where('ref_type', 'connector')->where('ref', mb_substr($connector, 0, 32))->max('created_at');
+
+        return $at !== null ? Carbon::parse((string) $at) : null;
     }
 
     public function degraded(): bool

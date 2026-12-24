@@ -42,7 +42,12 @@ class Import extends ImportCommand
                 continue;
             }
             foreach ($connector->commands($stage) as $command) {
-                $this->call($command, ['import_id' => $this->import_id]);
+                if ($this->call($command, ['import_id' => $this->import_id]) !== self::SUCCESS) {
+                    $this->failedConnectors[$connector->key()] = true;
+                }
+            }
+            if ($stage === ImportConnector::STAGE_CUSTOMIZATIONS) {
+                $this->recordCustomizations($connector);
             }
         }
     }

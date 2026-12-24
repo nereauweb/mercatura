@@ -39,6 +39,8 @@ final class CleanupCustomizationsTest extends TestCase
             }
         });
         Customization::query()->whereKey($f->screenB->id)->update(['updated_at' => now()->subDays(100), 'locked' => true]);
+        // The days are counted from the supplier's last import: today.
+        \App\Models\ImportLog::query()->create(['import_id' => 'x', 'context' => 'test', 'type' => 'success', 'event' => \App\Support\Connectors\ImportOutcome::EVENT_CUSTOMIZATIONS_IMPORTED, 'message' => 'x', 'ref_type' => 'connector', 'ref' => 'own']);
 
         $this->artisan('cleanup:customizations', ['--dry-run' => true])->expectsOutputToContain('Stale customizations: 1')->assertSuccessful();
         $this->assertNotNull(Customization::query()->find($f->embroideryA->id), 'dry run deletes nothing');

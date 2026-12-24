@@ -628,6 +628,7 @@ return [
             'degraded' => 'ATTENZIONE: :count file del fornitore non scaricati, usati i dati precedenti: :files',
             'file' => ':file (:reason, dati del :date)',
             'file_without_data' => ':file (:reason, nessun dato precedente)',
+            'customizations_imported' => 'Personalizzazioni :connector importate da file appena scaricati',
             'not_reported' => 'Download falliti non segnalati: nessun canale di inoltro attivo',
             'reported' => 'Download falliti segnalati a :target (:reference)',
             'report_failed' => 'Segnalazione dei download falliti non riuscita, vedi laravel.log',

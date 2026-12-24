@@ -741,6 +741,12 @@ follow through `last_seen_active` and `app:DisableWrongProducts`.
   `cleanup_days` (default 90, 0 = never) → deleted with their tree. Manual
   (`source = own`) and locked rows are never touched. The switches do not
   change `updated_at`, which keeps meaning "last data change".
+  Both periods are counted per supplier, back from its last customizations
+  import on fresh files (core 2.22, 24/12/2026), recorded by the wrapper as an
+  `import_logs` row `customizations_imported`. An import limited to one
+  supplier, one that fell back on old files, one with a failed command or run
+  without download moves nothing for the suppliers it did not refresh. Until
+  the first such import is recorded nothing is switched off or deleted.
 - `CustomizationPipeline::apply()` adds `active = 1`, so the storefront
   relations (`Product::customizations()`, `ProductVariant::customizations()`)
   and the catalogue filters stop offering a deactivated row at once; the admin

@@ -90,7 +90,7 @@ abstract class ConnectorCommand extends Command
             ImportOutcome::EVENT_DOWNLOAD_FAILED,
             $reason,
             'error',
-            'datafeed',
+            mb_substr(ImportOutcome::REF_DATAFEED.$this->connector, 0, 32),
             mb_substr($file, 0, 32),
             $usedFrom !== null ? \Illuminate\Support\Carbon::createFromTimestamp($usedFrom, (string) config('app.timezone'))->format('Y-m-d H:i:s') : null,
         );
