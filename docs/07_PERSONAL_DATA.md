@@ -69,8 +69,9 @@ dialog counts what goes and what stays and asks to type a word.
 - **Consents**: pseudonymised, i.e. type, version, form and time stay, with an
   HMAC of the address (key: `APP_KEY`) in place of email, account and IP. It
   lets the shop show that a consent was given when the person names the
-  address, and says nothing otherwise. Changing `APP_KEY` makes the match
-  impossible. `MERCATURA_CONSENTS_AFTER_ERASURE=delete` keeps nothing.
+  address, and says nothing otherwise. **If `APP_KEY` is changed, the hashes
+  already written can no longer be compared**: keep the old key, off the
+  server, for as long as those consents matter. `MERCATURA_CONSENTS_AFTER_ERASURE=delete` keeps nothing.
   Controller's choice.
 
 The rows go in one transaction and the files after it: if something fails
