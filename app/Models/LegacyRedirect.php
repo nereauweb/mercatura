@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Support\BrandListingRedirect;
+use App\Support\TrackingParameters;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -23,6 +24,7 @@ class LegacyRedirect extends Model
      * value of that query parameter (`/search/{q}` for `?q=penne`), and a redirect
      * flagged keep_query forwards the remaining query string (`/prodotti?brand=X&new=1`),
      * except a lone brand, which goes straight to its brand page (BrandListingRedirect).
+     * The ad and campaign parameters (TrackingParameters) are forwarded by every redirect.
      *
      * @param  array<string, mixed>  $query  the request's query parameters
      */
@@ -38,19 +40,27 @@ class LegacyRedirect extends Model
 
             return rawurlencode(is_scalar($value) ? (string) $value : '');
         }, $this->to_path);
+        $rest = array_diff_key($query, array_flip($used));
+        $tracking = TrackingParameters::in($rest);
+        $rest = array_diff_key($rest, $tracking);
         if ($this->keep_query) {
-            $rest = array_diff_key($query, array_flip($used));
             // One hop: `/prodotti?brand=X` would answer 301 to the brand page itself.
             $brandPath = $target === '/prodotti' ? BrandListingRedirect::pathFor($rest) : null;
-            if ($brandPath !== null) {
-                return $brandPath;
-            }
-            if ($rest !== []) {
-                $target .= (str_contains($target, '?') ? '&' : '?').http_build_query($rest);
-            }
+            $target = $brandPath ?? self::withQuery($target, $rest);
         }
 
-        return $target;
+        return self::withQuery($target, $tracking);
+    }
+
+    /** @param  array<string, mixed>  $query */
+    private static function withQuery(string $target, array $query): string
+    {
+        if ($query === []) {
+            return $target;
+        }
+        [$url, $fragment] = array_pad(explode('#', $target, 2), 2, null);
+
+        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($query).($fragment !== null ? '#'.$fragment : '');
     }
 
     public static function normalizePath(string $path): string

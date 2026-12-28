@@ -449,6 +449,9 @@ At parity with the platform being replaced, then better. The core owns:
   `legacy_redirects` (table, `LegacyRedirect` model, served by the exception
   handler for unknown paths, recorded automatically on slug changes) exists
   since v2b.0.
+  The request's query string is dropped unless the row has `keep_query`, but
+  the ad and campaign parameters (`gclid`, `utm_*`…, `TrackingParameters`) are
+  forwarded by every redirect, so an ad on an old URL keeps its attribution.
 - Rendering: `<title>` and description with generated fallbacks, single
   `<h1>`, canonical on every indexable page, `noindex` on account, cart,
   checkout, search results and filtered listings (filtered listings

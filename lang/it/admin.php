@@ -537,7 +537,7 @@ return [
         'to_path' => 'A (percorso o URL nuovo)',
         'status_code' => 'Codice',
         'keep_query' => 'Conserva i parametri',
-        'keep_query_hint' => 'Inoltra la query string della richiesta alla destinazione (es. ?brand=X); {nome} nella destinazione prende il valore di quel parametro.',
+        'keep_query_hint' => 'Inoltra la query string della richiesta alla destinazione (es. ?brand=X); {nome} nella destinazione prende il valore di quel parametro. I parametri delle campagne (gclid, utm_…) passano sempre, anche da spento.',
         'hits' => 'Visite',
         'last_hit_at' => 'Ultima visita',
         'import_csv' => 'Importa CSV',
