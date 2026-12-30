@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.public.footer @version 3 --}}
+{{-- @mercatura-view frontend.public.footer @version 4 --}}
 {{-- Site footer: brand contacts, payments, social links, top categories, CMS pages, brands, legal line. --}}
 @php
     $brand = config('brand');
@@ -90,6 +90,12 @@
 			© {{ date('Y') }} {{ $brand['legal_name'] }}. {{ __('frontend.footer.rights') }}
 			@if($brand['legal']['vat']) {{ __('frontend.footer.vat', ['vat' => $brand['legal']['vat']]) }} @endif
 			</p>
+			<ul class="flex flex-wrap items-center gap-4">
+				<li><a href="{{ route('frontend.cookies.policy') }}" class="underline hover:text-accent">{{ __('frontend.cookies.policy_link') }}</a></li>
+				@if(config('cookie-consent.enabled'))
+				<li><button type="button" x-data @click="$dispatch('cookie-preferences-open')" class="underline hover:text-accent">{{ __('frontend.cookies.preferences') }}</button></li>
+				@endif
+			</ul>
 			{{-- Report dialog entry point (docs/06_USER_REPORTS.md R5): only for who may report. --}}
 			<x-frontend::report.trigger class="underline hover:text-accent" />
 		</div>

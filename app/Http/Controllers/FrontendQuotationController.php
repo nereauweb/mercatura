@@ -7,6 +7,8 @@ use App\Models\ProductVariant;
 use App\Rules\Captcha;
 use App\Support\CustomerFormRules;
 use App\Support\FrontendDebugLog;
+use App\Support\Tracking\EcommerceEvent;
+use App\Support\Tracking\PageEvents;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -130,6 +132,8 @@ class FrontendQuotationController extends Controller
             'quotation_id' => $quotation->id,
             'items_count' => count($quotation_items),
         ]);
+
+        PageEvents::now($request, fn (): array => EcommerceEvent::generateLead($quotation_items));
 
         return view('frontend.pages.quotation-sent');
     }

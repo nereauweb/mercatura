@@ -1,35 +1,28 @@
-{{-- @mercatura-view frontend.components.tracking.gtm @version 1 --}}
-{{-- Google Tag Manager, consent-gated. part="head" emits the loader, part="body" the noscript fallback.
-     Legacy mode: GTM only when the analytics consent cookie is set. Consent Mode v2 (config gtm.consentmode_v2):
-     GTM always, consent default denied, updated to granted when the cookie is set. --}}
+{{-- @mercatura-view frontend.components.tracking.gtm @version 2 --}}
+{{-- Google Tag Manager with Consent Mode v2. part="head": the dataLayer, every signal denied by default, the
+     mercaturaTracking queue and, only when this visitor's consent allows it, the choice and the loader.
+     Basic mode (config gtm.consent_mode): no consent, no loader; the banner loads the container on acceptance
+     (resources/js/storefront/tracking-consent.js). Advanced: always loaded; part="body" adds its noscript frame. --}}
 @props(['part' => 'head'])
 @php
     $container = config('gtm.container_id');
-    $consented = request()->cookie('cookies_analytics') === '1';
-    $consentModeV2 = (bool) config('gtm.consentmode_v2');
+    $consent = \App\Support\Tracking\CookieConsent::from(request());
+    $loads = $consent->loadsTagManager();
+    $denied = ['analytics_storage' => 'denied', 'ad_storage' => 'denied', 'ad_user_data' => 'denied', 'ad_personalization' => 'denied'];
 @endphp
 @if($part === 'head')
 <script>
-function canTrackAnalytics(){function g(n){var v='; '+document.cookie,p=v.split('; '+n+'=');return p.length===2?p.pop().split(';').shift():null}return typeof gtag!=='undefined'&&g('cookies_analytics')==='1'}
-</script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',@json($denied));
+{{-- track(event, key): with a key the event goes to the container once per browser. The keys already handed over are stored only after the container has loaded, so after consent. --}}
+window.mercaturaTracking={loaded:false,keys:[],sent:function(){try{return JSON.parse(localStorage.getItem('mercatura_tracked'))||[]}catch(e){return[]}},remember:function(){if(!this.keys.length)return;try{localStorage.setItem('mercatura_tracked',JSON.stringify(this.sent().concat(this.keys).slice(-20)))}catch(e){}this.keys=[]},track:function(event,key){if(key){if(this.keys.indexOf(key)>-1||this.sent().indexOf(key)>-1)return false;this.keys.push(key)}dataLayer.push({ecommerce:null});dataLayer.push(event);if(this.loaded)this.remember();return true}};
+@if($loads)
+@if($consent->any())
+gtag('consent','update',@json($consent->signals()));
 @endif
-@if($container)
-    @if($part === 'head')
-        @if($consentModeV2)
-        <script>
-        window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
-        gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'denied'});
-        </script>
-        @endif
-        @if($consentModeV2 || $consented)
-        <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',@json($container));</script>
-        @endif
-    @else
-        @if($consentModeV2 || $consented)
-        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $container }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-        @endif
-        @if($consentModeV2 && $consented)
-        <script>gtag('consent','update',{'ad_storage':'granted','ad_user_data':'granted','ad_personalization':'granted','analytics_storage':'granted'});</script>
-        @endif
-    @endif
+(function(w,d,s,l,i){w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(i);f.parentNode.insertBefore(j,f);w.mercaturaTracking.loaded=true;})(window,document,'script','dataLayer',@json($container));
+@endif
+</script>
+@elseif($loads && \App\Support\Tracking\CookieConsent::advanced())
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $container }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 @endif

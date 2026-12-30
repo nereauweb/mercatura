@@ -4,38 +4,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Google Tag Manager Configuration
+    | Google Tag Manager
     |--------------------------------------------------------------------------
     |
-    | Centralized configuration for Google Tag Manager, Google Ads, and
-    | Google Analytics tracking IDs.
+    | Everything Google (Analytics 4, Ads) is configured inside the container,
+    | on the dataLayer events of App\Support\Tracking\EcommerceEvent; the
+    | storefront never calls a Google product directly. No container id: the
+    | events are queued in the page and nothing is loaded.
     |
     */
 
     'container_id' => env('GTM_CONTAINER_ID'),
 
-    'google_ads_id' => env('GOOGLE_ADS_ID'),
-
-    'google_analytics_id' => env('GOOGLE_ANALYTICS_ID', null),
+    /*
+    | Consent Mode v2.
+    | - basic (default): the container loads only after the visitor accepted at
+    |   least one of the two purposes; before the choice no request leaves for Google.
+    | - advanced: the container always loads, with every signal denied until the
+    |   choice. Only as an explicit decision of the installation's owner.
+    */
+    'consent_mode' => env('GTM_CONSENT_MODE', 'basic'),
 
     /*
-    |--------------------------------------------------------------------------
-    | Consent Mode v2
-    |--------------------------------------------------------------------------
-    | When true: GTM loads always, consent default "denied", update to "granted"
-    | on banner accept. When false: GTM loads only when cookies_analytics=1 (legacy).
-    | Set GTM_CONSENTMODE_V2=true in .env to enable.
+    | The `environment` field of every event: production | staging. Empty: staging
+    | on an instance with MERCATURA_STAGING on or APP_ENV other than production.
     */
-    'consentmode_v2' => env('GTM_CONSENTMODE_V2', false),
-
-    /*
-    | Google Ads conversion labels, sent only after analytics consent and
-    | only when set. Format: the label part after "<ads id>/".
-    */
-    'conversions' => [
-        'add_to_cart' => env('GOOGLE_ADS_CONVERSION_ADD_TO_CART'),
-        'purchase' => env('GOOGLE_ADS_CONVERSION_PURCHASE'),
-        'quotation_sent' => env('GOOGLE_ADS_CONVERSION_QUOTATION'),
-    ],
+    'environment' => env('TRACKING_ENVIRONMENT'),
 
 ];

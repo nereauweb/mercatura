@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.pages.product @version 6 --}}
+{{-- @mercatura-view frontend.pages.product @version 7 --}}
 {{-- Product page for one variant: gallery, identity, colours, description, CTAs, print info, price tables,
      details, configurator, related products, selling points. Data: $product, $article, $page (ProductPageData).
      Stacks: product-before, product-after-price, product-after-description, product-after-tables, product-after. --}}
@@ -32,7 +32,6 @@
         'minQuantity' => $page['configurator']['min_quantity'],
         'positions' => $page['configurator']['positions'],
         'labels' => ['fourColour' => __('frontend.product.configurator.four_colour'), 'selectVariantFirst' => __('frontend.product.configurator.select_variant_first')],
-        'conversion' => config('gtm.google_ads_id') && config('gtm.conversions.add_to_cart') ? config('gtm.google_ads_id').'/'.config('gtm.conversions.add_to_cart') : null,
     ];
     $modalConfig = [
         'articleId' => $article->id,
@@ -64,7 +63,6 @@
             'artworkError' => __('frontend.product.configurator_modal.artwork_error'),
             'selectVariantFirst' => __('frontend.product.configurator.select_variant_first'),
         ],
-        'conversion' => $configuratorConfig['conversion'],
     ];
 @endphp
 

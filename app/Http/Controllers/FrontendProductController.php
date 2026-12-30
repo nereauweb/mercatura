@@ -17,6 +17,8 @@ use App\Support\FrontendDebugLog;
 use App\Support\Gtin;
 use App\Support\ProductPageData;
 use App\Support\RetiredProductRedirect;
+use App\Support\Tracking\EcommerceEvent;
+use App\Support\Tracking\PageEvents;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -204,6 +206,7 @@ class FrontendProductController extends Controller
         }
 
         $page = ProductPageData::for($product, $article, $has_printing, $has_packaging);
+        PageEvents::now(request(), fn (): array => EcommerceEvent::viewItem($product, $article));
 
         return view('frontend.pages.product', compact('product', 'article', 'has_printing', 'has_packaging', 'productStructuredData', 'page'));
     }

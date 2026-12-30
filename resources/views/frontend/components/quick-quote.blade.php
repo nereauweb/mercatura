@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.components.quick-quote @version 1 --}}
+{{-- @mercatura-view frontend.components.quick-quote @version 2 --}}
 {{-- Quick-quote modal (docs/04_STOREFRONT_FLOWS.md §4.4), mounted once by the layout when
      mercatura.storefront.quick_quote = modal. Opens on the `quick-quote-open` window event
      ({ articleId?, quantity? }); the contact fields and the products share the session store
@@ -22,7 +22,6 @@
         'captchaField' => 'quick_quote_captcha',
         'captchaAction' => 'request_quotation',
         'labels' => ['error' => __($q.'error')],
-        'conversion' => config('gtm.google_ads_id') && config('gtm.conversions.quotation_sent') ? config('gtm.google_ads_id').'/'.config('gtm.conversions.quotation_sent') : null,
     ];
     $types = \App\Models\Customer::CUSTOMER_TYPES;
     $activities = \App\Models\Customer::$activities;

@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
+/**
+ * @property \Illuminate\Support\Carbon|null $purchase_tracked_at when the purchase event was emitted (App\Support\Tracking\PageEvents)
+ */
 class Order extends Model implements HasMedia
 {
     use InteractsWithMedia;
@@ -18,7 +21,7 @@ class Order extends Model implements HasMedia
 
     public const FILES_DISK = 'order-files';
 
-    protected $casts = ['read_at' => 'datetime'];
+    protected $casts = ['read_at' => 'datetime', 'purchase_tracked_at' => 'datetime'];
 
     public function registerMediaCollections(): void
     {

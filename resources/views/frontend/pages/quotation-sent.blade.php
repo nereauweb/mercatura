@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.pages.quotation-sent @version 2 --}}
+{{-- @mercatura-view frontend.pages.quotation-sent @version 3 --}}
 @extends('frontend.public.layout')
 @section('title', __('frontend.quotation.sent_title').' | '.config('brand.name'))
 @section('head_meta')<meta name="robots" content="noindex,nofollow">@endsection
@@ -13,4 +13,3 @@
 		<p class="mt-6"><a href="{{ route('frontend.home') }}" class="inline-flex items-center gap-1 font-semibold text-accent hover:underline"><x-frontend::icon name="chevron-left" class="h-4 w-4" />{{ __('frontend.checkout.back_home') }}</a></p>
 	</div>
 @endsection
-@section('endpage_js')@if(isset($article))<x-frontend::tracking.quotation :value="$article->min_price()" />@endif@endsection

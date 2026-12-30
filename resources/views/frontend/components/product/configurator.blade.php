@@ -1,11 +1,10 @@
-{{-- @mercatura-view frontend.components.product.configurator @version 1 --}}
+{{-- @mercatura-view frontend.components.product.configurator @version 2 --}}
 {{-- Print/quantity configurator: server-rendered steps driven by the Alpine productConfigurator component.
      Prices come from POST /prodotti/configuratore/articoli; sizes and colours from the personalizzazione endpoints. --}}
 @props(['product', 'article', 'configurator'])
 @php
     $brand = config('brand');
     $stepNumber = 1;
-    $conversion = config('gtm.google_ads_id') && config('gtm.conversions.add_to_cart') ? config('gtm.google_ads_id').'/'.config('gtm.conversions.add_to_cart') : null;
 @endphp
 <div id="request-configurator" x-ref="root" x-cloak x-show="open" x-transition.opacity class="mt-8 rounded-card border border-border-muted bg-surface-muted p-4 md:p-6">
     <h2 class="text-xl font-bold text-primary">{{ __('frontend.product.configurator.title') }}</h2>

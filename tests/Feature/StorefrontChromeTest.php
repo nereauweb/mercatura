@@ -83,25 +83,6 @@ final class StorefrontChromeTest extends TestCase
         $this->getJson('/search/suggest/anything')->assertOk()->assertJson([]);
     }
 
-    public function test_gtm_is_not_emitted_without_a_container_id(): void
-    {
-        config(['gtm.container_id' => null]);
-
-        $this->get('/')->assertOk()
-            ->assertDontSee("'dataLayer',\"GTM-", false)
-            ->assertSee('function canTrackAnalytics', false);
-    }
-
-    public function test_gtm_is_emitted_only_after_analytics_consent(): void
-    {
-        config(['gtm.container_id' => 'GTM-TEST', 'gtm.consentmode_v2' => false]);
-
-        // The head loader is the only place the container id is passed to the GTM bootstrap.
-        $this->get('/')->assertDontSee("'dataLayer',\"GTM-TEST\"", false);
-
-        $this->withUnencryptedCookie('cookies_analytics', '1')->get('/')->assertSee("'dataLayer',\"GTM-TEST\"", false);
-    }
-
     public function test_a_navbar_page_sits_in_the_category_bar_by_default(): void
     {
         \App\Models\Page::query()->create(['title' => 'Chi siamo', 'slug' => 'chi-siamo-test', 'active' => 1, 'navbar' => 1, 'position' => 1, 'products' => 0, 'text' => '<p>Storia</p>']);

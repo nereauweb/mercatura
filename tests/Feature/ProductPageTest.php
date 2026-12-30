@@ -57,10 +57,9 @@ final class ProductPageTest extends TestCase
         $this->postJson('/prodotti/personalizzazione/colori', ['printing_size_id' => 999999999])->assertNotFound();
     }
 
-    public function test_catalog_attribute_ids_and_conversion_labels_are_configurable(): void
+    public function test_catalog_attribute_ids_are_configurable(): void
     {
         $this->assertIsInt(config('mercatura.catalog.attributes.material'));
         $this->assertIsArray(config('mercatura.catalog.per_size_price_table_categories'));
-        $this->assertNull(config('gtm.conversions.add_to_cart'));
     }
 }

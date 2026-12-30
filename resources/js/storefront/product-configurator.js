@@ -189,13 +189,6 @@ export function productConfigurator(config) {
             }
             const form = this.$refs.cartForm;
             form.querySelector('input[name="add_to_cart"]').value = JSON.stringify(this.request());
-            if (config.conversion && typeof window.canTrackAnalytics === 'function' && window.canTrackAnalytics()) {
-                let submitted = false;
-                const submit = () => { if (!submitted) { submitted = true; form.submit(); } };
-                window.gtag('event', 'conversion', { send_to: config.conversion, event_callback: submit });
-                setTimeout(submit, 1500);
-                return;
-            }
             form.submit();
         },
     };

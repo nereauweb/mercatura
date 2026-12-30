@@ -233,6 +233,12 @@ class Product extends Model
         return $this->belongsToMany(Category::class)->using(ProductCategory::class)->withPivot('origin');
     }
 
+    /** The subcategory of the product, or its root category when it has none. */
+    public function mainCategory(): ?Category
+    {
+        return $this->categories()->orderByRaw('categories.parent_id IS NULL')->orderBy('categories.id')->first();
+    }
+
     public function breadcrumb_categories()
     {
         $breadcrumb_categories = [];

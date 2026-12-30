@@ -15,6 +15,8 @@ use App\Support\Checkout\CheckoutGuard;
 use App\Support\CustomerFormRules;
 use App\Support\Customizations\OrderableQuantity;
 use App\Support\FrontendDebugLog;
+use App\Support\Tracking\EcommerceEvent;
+use App\Support\Tracking\PageEvents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +69,7 @@ class FrontendCartController extends Controller
         $cart_item_id = Str::random(9);
         $session_cart[$cart_item_id] = $decodedCartItem;
         $request->session()->put('cart', $session_cart);
+        PageEvents::next($request, fn (): array => EcommerceEvent::addToCart(CartData::build([$cart_item_id => $decodedCartItem])['items'][0]));
         FrontendDebugLog::carrelloPagamento('add_to_cart', [
             'cart_item_id' => $cart_item_id,
         ]);

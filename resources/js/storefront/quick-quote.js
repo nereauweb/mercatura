@@ -88,9 +88,7 @@ export function quickQuote(config) {
                 if (!response.ok) throw new Error(data.message ?? response.statusText);
                 this.sent = true;
                 this.apply({ products: [], count: 0 });
-                if (config.conversion && typeof window.canTrackAnalytics === 'function' && window.canTrackAnalytics()) {
-                    window.gtag('event', 'conversion', { send_to: config.conversion, currency: 'EUR' });
-                }
+                if (data.tracking && window.mercaturaTracking) window.mercaturaTracking.track(data.tracking);
             } catch (e) {
                 this.errors = [e.message || config.labels.error];
             } finally {

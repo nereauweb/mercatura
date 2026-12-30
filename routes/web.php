@@ -41,6 +41,7 @@ Route::post('/login', [FrontendLoginController::class, 'attempt_login'])->name('
 Route::get('/logout', [FrontendLoginController::class, 'logout'])->name('frontend.auth.logout');
 // CONTENUTI
 Route::get('/robots.txt', [FrontendContentController::class, 'robots'])->name('frontend.robots');
+Route::view('/cookie-policy', 'frontend.pages.cookie-policy')->name('frontend.cookies.policy');
 Route::get('/contenuti/{slug}', [FrontendContentController::class, 'page'])->name('frontend.contents.page');
 // BLOG
 Route::get('/blog', [FrontendBlogController::class, 'index'])->name('frontend.blog.index');

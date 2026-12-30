@@ -1,8 +1,6 @@
-{{-- @mercatura-view frontend.components.tracking.purchase @version 1 --}}
-{{-- Google Ads purchase conversion, only with a configured label and analytics consent. --}}
-@props(['order'])
-@if(config('gtm.google_ads_id') && config('gtm.conversions.purchase'))
-<script>
-(function(){try{if(typeof canTrackAnalytics==='function'&&canTrackAnalytics()){gtag('event','conversion',{'send_to':@json(config('gtm.google_ads_id').'/'.config('gtm.conversions.purchase')),'value':{{ (float) $order->total_price }},'currency':'EUR','transaction_id':@json((string) $order->id)});}}catch(e){}})();
-</script>
+{{-- @mercatura-view frontend.components.tracking.purchase @version 2 --}}
+{{-- The purchase event of an order, once per order (App\Support\Tracking\PageEvents::purchase). --}}
+@props(['order' => null])
+@if($order && ($purchase = \App\Support\Tracking\PageEvents::purchase(request(), $order)))
+<x-frontend::tracking.event :event="$purchase['event']" :key-once="$purchase['key']" />
 @endif

@@ -479,6 +479,29 @@ present and non-duplicated across demo pages; one `h1`; canonical correct;
 structured data valid; images with `alt`; no indexable page returning
 non-200; sitemap includes the area's entities.
 
+### Tracking and consent
+
+- **Consent** (`frontend.cookie-consent.index`, `App\Support\Tracking\CookieConsent`):
+  two purposes, statistics and marketing, one cookie each, plus the cookie
+  that records the choice with the version of the purposes
+  (`cookie-consent.version`: raise it and everybody is asked again).
+- **Google Tag Manager** (`GTM_CONTAINER_ID`) loads only after one purpose is
+  accepted (`GTM_CONSENT_MODE=basic`, the default), with the Consent Mode v2
+  signals: default denied, then the choice, then the container. `advanced`
+  loads it always and is an explicit decision of the installation's owner.
+- **Events** go to the dataLayer, never to a Google product: `view_item`,
+  `add_to_cart`, `generate_lead`, `purchase` (`EcommerceEvent`), with GA4
+  e-commerce parameters, `environment` (`production` or `staging`) and no
+  personal data. `item_id` is the article's sku: a product feed must use the
+  same value. Amounts exclude VAT and shipping; `TrackedAmount` is the one
+  function to change if they should not. Conversions are configured in the
+  container on these events.
+- **`purchase` once per order**: `orders.purchase_tracked_at` is set by the page
+  that loads the container. Before the choice the event stays queued on every
+  page the visitor opens, for 24 hours from the order; a refusal drops it.
+- The Cookie Policy page (`/cookie-policy`, lang `frontend.cookies.policy`) is a
+  draft: the owner approves the text and overrides it in the skin's lang file.
+
 ## 13. Supplier connectors
 
 A connector is the code that turns one supplier's feeds into the normalized

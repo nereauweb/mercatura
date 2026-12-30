@@ -1,11 +1,18 @@
+import { applyConsent } from './tracking-consent.js';
+
 /**
- * Cookie consent banner: sets the consent cookies, loads Google Tag Manager
- * (or updates Consent Mode v2) after acceptance, shows a short confirmation.
+ * Cookie consent banner: one cookie per purpose plus the one that records the
+ * choice, then applyConsent() updates the signals and loads the container.
  * The banner overlays the page: it never pushes layout.
  */
 export function cookieConsent(config) {
     return {
-        visible: true,
+        visible: !config.decided,
+        decided: config.decided,
+        customizing: false,
+        analytics: config.analytics,
+        marketing: config.marketing,
+        saved: { analytics: config.analytics, marketing: config.marketing },
         toast: '',
 
         setCookie(name, value) {
@@ -15,36 +22,32 @@ export function cookieConsent(config) {
                 + (config.domain ? `; domain=${config.domain}` : '') + (config.secure ? '; secure' : '') + `; samesite=${config.sameSite}`;
         },
 
-        loadTagManager() {
-            const id = config.gtmId;
-            if (!id || document.querySelector(`script[src*="googletagmanager.com/gtm.js?id=${id}"]`)) return;
-            window.dataLayer = window.dataLayer || [];
-            window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-            const script = document.createElement('script');
-            script.async = true;
-            script.src = `https://www.googletagmanager.com/gtm.js?id=${id}`;
-            document.head.appendChild(script);
+        choose(analytics, marketing) {
+            this.setCookie(config.purposes.analytics, analytics ? '1' : '0');
+            this.setCookie(config.purposes.marketing, marketing ? '1' : '0');
+            this.setCookie(config.cookieName, config.version);
+            this.saved = { analytics, marketing };
+            this.decided = true;
+            this.reset();
+            applyConsent({ analytics, marketing }, config.gtmId);
+            this.notify(analytics || marketing ? config.labels.saved : config.labels.essentialOnly);
         },
 
-        accept() {
-            this.setCookie(config.cookieName, '1');
-            this.setCookie('cookies_analytics', '1');
-            this.visible = false;
-            this.notify(config.labels.saved);
-            if (config.consentModeV2) {
-                if (typeof window.gtag === 'function') {
-                    window.gtag('consent', 'update', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' });
-                }
-            } else {
-                this.loadTagManager();
-            }
+        // Closing without choosing refuses; once a choice exists it changes nothing.
+        close() {
+            if (this.decided) this.reset();
+            else this.choose(false, false);
         },
 
-        reject() {
-            this.setCookie(config.cookieName, '1');
-            this.setCookie('cookies_analytics', '0');
+        reopen() {
+            this.customizing = true;
+            this.visible = true;
+        },
+
+        reset() {
+            Object.assign(this, this.saved);
             this.visible = false;
-            this.notify(config.labels.essentialOnly);
+            this.customizing = false;
         },
 
         notify(message) {

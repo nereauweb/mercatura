@@ -11,6 +11,7 @@ use App\Models\ProductVariant;
 use App\Rules\Captcha;
 use App\Support\CustomerFormRules;
 use App\Support\FrontendDebugLog;
+use App\Support\Tracking\EcommerceEvent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -134,7 +135,7 @@ final class FrontendQuickQuoteController extends Controller
         $request->session()->forget('quotation.products');
         FrontendDebugLog::preventivo('quick:completed', ['quotation_id' => $quotation->id, 'items_count' => count($products)]);
 
-        return response()->json(['sent' => true, 'quotation_id' => $quotation->id] + $this->payload($request));
+        return response()->json(['sent' => true, 'quotation_id' => $quotation->id, 'tracking' => rescue(fn (): array => EcommerceEvent::generateLead($products))] + $this->payload($request));
     }
 
     /** @return array<string, array<string, mixed>> */

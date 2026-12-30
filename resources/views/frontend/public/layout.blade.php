@@ -1,4 +1,4 @@
-{{-- @mercatura-view frontend.public.layout @version 3 --}}
+{{-- @mercatura-view frontend.public.layout @version 4 --}}
 {{-- The storefront page frame. Pages fill: title, head_meta, head_css, head_js, content, endpage_js.
      Injection points (docs/ARCHITECTURE.md §4): stacks head, scripts, header-before, header-after,
      footer-before, footer-after. --}}
@@ -41,6 +41,7 @@
 	@include('frontend.public.endpage')
 
 	@yield('endpage_js')
+	<x-frontend::tracking.events />
 
 	<x-frontend::flash />
 
@@ -53,11 +54,7 @@
 	@endif
 
 	{{-- Cookie consent banner (area 4h) --}}
-	@php
-		$cookieConsentConfig = config('cookie-consent');
-		$alreadyConsentedWithCookies = \Illuminate\Support\Facades\Cookie::has($cookieConsentConfig['cookie_name']);
-	@endphp
-	@include('frontend.cookie-consent.index', compact('cookieConsentConfig', 'alreadyConsentedWithCookies'))
+	@include('frontend.cookie-consent.index')
 
 	@livewireScriptConfig
 	@stack('scripts')
