@@ -62,6 +62,23 @@ final class RetiredProductRedirect
         return self::forProduct($product);
     }
 
+    /**
+     * The product page for a variant path whose article is off or gone while its
+     * product is on; null when the path is not one or the article is on.
+     */
+    public static function forVariantPath(string $path): ?string
+    {
+        if (preg_match('#^/prodotti/(?!(?:marchi|id|configuratore)/)([^/?\#]+)/([^?\#]+)#', $path, $m) !== 1) {
+            return null;
+        }
+        $product = Product::query()->where('slug', rawurldecode($m[1]))->where('active', 1)->first();
+        if ($product === null || ProductVariant::query()->where('sku', rawurldecode($m[2]))->where('active', 1)->exists()) {
+            return null;
+        }
+
+        return Product::pathForSlug((string) $product->slug);
+    }
+
     /** Only the ad and campaign parameters follow: the others belong to the product page. */
     public static function to(Request $request, string $path): RedirectResponse
     {

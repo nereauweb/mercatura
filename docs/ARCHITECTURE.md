@@ -456,7 +456,8 @@ At parity with the platform being replaced, then better. The core owns:
   active parent, or the home page), from its own URL and from every stored
   redirect that points at it, in one hop (`RetiredProductRedirect`). Nothing is
   written: the rule follows the product's state. A redirect stored for the
-  product's own path wins.
+  product's own path wins. A stored redirect to a variant that is off or gone
+  while its product is on leads to the product page.
 - Rendering: `<title>` and description with generated fallbacks, single
   `<h1>`, canonical on every indexable page, `noindex` on account, cart,
   checkout, search results and filtered listings (filtered listings

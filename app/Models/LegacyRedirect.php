@@ -26,7 +26,8 @@ class LegacyRedirect extends Model
      * flagged keep_query forwards the remaining query string (`/prodotti?brand=X&new=1`),
      * except a lone brand, which goes straight to its brand page (BrandListingRedirect).
      * The ad and campaign parameters (TrackingParameters) are forwarded by every redirect.
-     * A target that is a switched-off or vanished product becomes its category (RetiredProductRedirect).
+     * A target that is a switched-off or vanished product becomes its category,
+     * a switched-off or vanished variant becomes its product (RetiredProductRedirect).
      *
      * @param  array<string, mixed>  $query  the request's query parameters
      */
@@ -42,7 +43,7 @@ class LegacyRedirect extends Model
 
             return rawurlencode(is_scalar($value) ? (string) $value : '');
         }, $this->to_path);
-        $target = RetiredProductRedirect::forPath($target, true) ?? $target;
+        $target = RetiredProductRedirect::forPath($target, true) ?? RetiredProductRedirect::forVariantPath($target) ?? $target;
         $rest = array_diff_key($query, array_flip($used));
         $tracking = TrackingParameters::in($rest);
         $rest = array_diff_key($rest, $tracking);

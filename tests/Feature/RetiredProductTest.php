@@ -83,6 +83,22 @@ final class RetiredProductTest extends TestCase
         $this->get('/marca.html')->assertRedirect('/prodotti/marchi/Parker');
     }
 
+    public function test_an_old_redirect_to_a_missing_variant_goes_to_the_product(): void
+    {
+        $on = Product::query()->create(['sku' => 'ON2', 'name' => 'Matita', 'slug' => 'matita-ON2', 'active' => 1]);
+        foreach (['ON2-01' => 1, 'ON2-02' => 0] as $sku => $active) {
+            ProductVariant::query()->create(['product_id' => $on->id, 'sku' => $sku, 'source_sku' => $sku, 'active' => $active]);
+        }
+        foreach (['accesa' => 'ON2-01', 'spenta' => 'ON2-02', 'sparita' => 'ON2-99', 'codice-con-barra' => 'ON2/99'] as $name => $sku) {
+            LegacyRedirect::record("/matite/{$name}.html", '/prodotti/matita-ON2/'.$sku);
+        }
+
+        $this->get('/matite/accesa.html')->assertRedirect('/prodotti/matita-ON2/ON2-01');
+        foreach (['spenta', 'sparita', 'codice-con-barra'] as $name) {
+            $this->get("/matite/{$name}.html?gclid=Ab1&color=3")->assertStatus(301)->assertRedirect('/prodotti/matita-ON2?gclid=Ab1');
+        }
+    }
+
     public function test_a_redirect_stored_for_the_product_url_wins(): void
     {
         LegacyRedirect::record('/prodotti/penna-OFF1', '/contattaci');
