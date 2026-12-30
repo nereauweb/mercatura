@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\LegacyRedirect;
+use App\Models\Product;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
@@ -40,6 +41,7 @@ class LegacyRedirectImportTest extends TestCase
         $this->assertNull(LegacyRedirect::for('/senza-destinazione'));
         $this->assertNull(LegacyRedirect::for('/stato-non-valido'));
 
+        Product::query()->create(['sku' => 'P1', 'name' => 'Prodotto 1', 'slug' => 'prodotto-1-nuovo', 'active' => 1]);
         $this->get('/vecchio/prodotto-1.html')->assertRedirect('/prodotti/prodotto-1-nuovo');
         unlink($file);
     }

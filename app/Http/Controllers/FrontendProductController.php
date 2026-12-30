@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customizations\Customization;
 use App\Models\Customizations\CustomizationArea;
+use App\Models\LegacyRedirect;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Support\CanonicalRedirect;
@@ -15,7 +16,9 @@ use App\Support\Customizations\OrderableQuantity;
 use App\Support\FrontendDebugLog;
 use App\Support\Gtin;
 use App\Support\ProductPageData;
+use App\Support\RetiredProductRedirect;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Spatie\LaravelPdf\Facades\Pdf;
@@ -35,7 +38,11 @@ class FrontendProductController extends Controller
                 'product_id' => $id,
                 'url' => $request->fullUrl(),
             ], $e);
-            abort(404);
+
+            return $this->retired($request);
+        }
+        if (! $product->active) {
+            return $this->retired($request, $product);
         }
         $article = $product->main_variant();
         if (! $article) {
@@ -46,7 +53,8 @@ class FrontendProductController extends Controller
                 'main_variant_id' => $product->main_variant_id,
                 'url' => $request->fullUrl(),
             ]);
-            abort(404);
+
+            return $this->retired($request, $product);
         }
 
         return $this->show_variant($article, $product);
@@ -65,7 +73,11 @@ class FrontendProductController extends Controller
                 'slug' => $slug,
                 'url' => $request->fullUrl(),
             ], $e);
-            abort(404);
+
+            return $this->retired($request);
+        }
+        if (! $product->active) {
+            return $this->retired($request, $product);
         }
         if ($product->slug !== $slug) {
             // The slug lookup ignores case: one URL per product (CLAUDE.md "SEO rules").
@@ -80,7 +92,8 @@ class FrontendProductController extends Controller
                 'main_variant_id' => $product->main_variant_id,
                 'url' => $request->fullUrl(),
             ]);
-            abort(404);
+
+            return $this->retired($request, $product);
         }
 
         return $this->show_variant($article, $product);
@@ -100,7 +113,8 @@ class FrontendProductController extends Controller
                 'sku' => $sku,
                 'url' => $request->fullUrl(),
             ]);
-            abort(404);
+
+            return $this->retired($request);
         }
         $product = $article->product()->with('customizations')->first();
         if (! $product) {
@@ -111,7 +125,11 @@ class FrontendProductController extends Controller
                 'sku' => $sku,
                 'url' => $request->fullUrl(),
             ]);
-            abort(404);
+
+            return $this->retired($request);
+        }
+        if (! $product->active) {
+            return $this->retired($request, $product);
         }
         if ($product->slug !== $slug || $article->sku !== $sku) {
             // Any slug used to answer with the variant (and the lookups ignore case): one URL per variant.
@@ -119,6 +137,20 @@ class FrontendProductController extends Controller
         }
 
         return $this->show_variant($article, $product);
+    }
+
+    /**
+     * A switched-off product answers with a 301 to its category (RetiredProductRedirect).
+     * A redirect stored for this very path wins: the 404 lets the exception handler serve it.
+     */
+    private function retired(Request $request, ?Product $product = null): RedirectResponse
+    {
+        $target = $product !== null ? RetiredProductRedirect::forProduct($product) : RetiredProductRedirect::forPath($request->getPathInfo());
+        if ($target === null || LegacyRedirect::for($request->getPathInfo()) !== null) {
+            abort(404);
+        }
+
+        return RetiredProductRedirect::to($request, $target);
     }
 
     protected function show_variant($article, $product)

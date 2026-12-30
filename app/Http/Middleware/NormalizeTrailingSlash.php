@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\LegacyRedirect;
+use App\Support\RetiredProductRedirect;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,6 +48,9 @@ class NormalizeTrailingSlash
             }
 
             return redirect($target, $legacy->status_code === 302 ? 302 : 301);
+        }
+        if (($retired = RetiredProductRedirect::forPath($trimmed)) !== null) {
+            return RetiredProductRedirect::to($request, $retired);
         }
         $query = $request->getQueryString();
 

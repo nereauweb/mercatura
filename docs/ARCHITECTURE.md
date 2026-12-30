@@ -452,6 +452,11 @@ At parity with the platform being replaced, then better. The core owns:
   The request's query string is dropped unless the row has `keep_query`, but
   the ad and campaign parameters (`gclid`, `utm_*`…, `TrackingParameters`) are
   forwarded by every redirect, so an ad on an old URL keeps its attribution.
+  A switched-off product answers with a 301 to its category (or the first
+  active parent, or the home page), from its own URL and from every stored
+  redirect that points at it, in one hop (`RetiredProductRedirect`). Nothing is
+  written: the rule follows the product's state. A redirect stored for the
+  product's own path wins.
 - Rendering: `<title>` and description with generated fallbacks, single
   `<h1>`, canonical on every indexable page, `noindex` on account, cart,
   checkout, search results and filtered listings (filtered listings
